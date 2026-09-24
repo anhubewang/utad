@@ -1,0 +1,16 @@
+{
+  "name": "utad",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AI Builders Digest 语料盘点与分层结构工具链",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "inventory": "node src/entry/cli.mjs inventory",
+    "map": "node src/entry/cli.mjs map",
+    "check": "node src/entry/cli.mjs check",
+    "test": "node --test test/*.test.mjs"
+  }
+}
