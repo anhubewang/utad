@@ -21,3 +21,10 @@ export const LAYER_ALLOWED_DEPS = Object.freeze({
 });
 
 export const SOURCE_ROOT = 'src';
+export const DOCS_DIR = 'docs';
+export const TEST_DIR = 'test';
+export const MODULE_MAP_PATH = 'docs/module-map.md';
+
+export const CORPUS_FILE_PATTERN = /^[a-z]{5}-\d{5}\.md$/;
+export const SOURCE_FILE_PATTERN = /\.mjs$/;
+
