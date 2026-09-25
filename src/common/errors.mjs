@@ -32,3 +32,26 @@ export class UtadError extends Error {
   }
 }
 
+export class InvalidInputError extends UtadError {
+  constructor(message, detail = null) {
+    super(ERROR_CODES.invalidInput, message, detail);
+  }
+}
+
+export class PathEscapeError extends UtadError {
+  constructor(target, root) {
+    super(ERROR_CODES.pathEscape, `路径越界：${target} 不在 ${root} 内`, { target, root });
+  }
+}
+
+export class FileNotFoundError extends UtadError {
+  constructor(target) {
+    super(ERROR_CODES.fileNotFound, `文件不存在：${target}`, { target });
+  }
+}
+
+export class ParseError extends UtadError {
+  constructor(message, detail = null) {
+    super(ERROR_CODES.parseFailed, message, detail);
+  }
+}
