@@ -20,3 +20,19 @@ function assertNonEmptyString(value, label) {
     throw new InvalidInputError(`${label} 必须为非空字符串`, { value });
   }
 }
+
+/** 将相对路径解析到 root 内，拒绝任何越界路径 */
+export function resolveWithin(root, relativePath = '') {
+  assertNonEmptyString(root, 'root');
+  if (typeof relativePath !== 'string') {
+    throw new InvalidInputError('relativePath 必须为字符串', { relativePath });
+  }
+  const base = path.resolve(root);
+  const target = path.resolve(base, relativePath);
+  const rel = path.relative(base, target);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new PathEscapeError(relativePath, base);
+  }
+  return target;
+}
+
