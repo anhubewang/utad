@@ -14,3 +14,21 @@ export const ERROR_CODES = Object.freeze({
   runtime: 'RUNTIME_ERROR',
 });
 
+export class UtadError extends Error {
+  constructor(code, message, detail = null) {
+    super(message);
+    this.name = new.target.name;
+    this.code = code;
+    this.detail = detail;
+  }
+
+  toJSON() {
+    return {
+      name: this.name,
+      code: this.code,
+      message: this.message,
+      detail: this.detail,
+    };
+  }
+}
+
