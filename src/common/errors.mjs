@@ -73,3 +73,19 @@ export class DuplicateDeclarationError extends UtadError {
     super(ERROR_CODES.duplicateDeclaration, message, detail);
   }
 }
+
+export class UnknownCommandError extends UtadError {
+  constructor(command) {
+    super(ERROR_CODES.unknownCommand, `未知命令：${command}`, { command });
+  }
+}
+
+export function toErrorPayload(error) {
+  if (error instanceof UtadError) return error.toJSON();
+  return {
+    name: error?.name ?? 'Error',
+    code: ERROR_CODES.runtime,
+    message: error instanceof Error ? error.message : String(error),
+    detail: null,
+  };
+}
