@@ -55,3 +55,21 @@ export class ParseError extends UtadError {
     super(ERROR_CODES.parseFailed, message, detail);
   }
 }
+
+export class LayerViolationError extends UtadError {
+  constructor(message, detail = null) {
+    super(ERROR_CODES.layerViolation, message, detail);
+  }
+}
+
+export class CycleDetectedError extends UtadError {
+  constructor(cycle) {
+    super(ERROR_CODES.cycleDetected, `检测到循环引用：${cycle.join(' -> ')}`, { cycle });
+  }
+}
+
+export class DuplicateDeclarationError extends UtadError {
+  constructor(message, detail = null) {
+    super(ERROR_CODES.duplicateDeclaration, message, detail);
+  }
+}
