@@ -28,3 +28,18 @@ export const MODULE_MAP_PATH = 'docs/module-map.md';
 export const CORPUS_FILE_PATTERN = /^[a-z]{5}-\d{5}\.md$/;
 export const SOURCE_FILE_PATTERN = /\.mjs$/;
 
+export const MARKERS = Object.freeze({
+  updatedAt: '更新时间：',
+  column: '栏目：',
+  abstract: '摘要',
+  body: '正文',
+  digest: 'AI Builders Digest 今日热点快报',
+  section: /^[一二三四五六七八九十]+、.+$/,
+  sourcePrefix: '｜来源：',
+});
+
+export const EXIT_CODES = Object.freeze({
+  ok: 0,
+  usage: 2,
+  runtime: 1,
+});
