@@ -36,3 +36,29 @@ export function resolveWithin(root, relativePath = '') {
   return target;
 }
 
+export async function readTextFile(root, relativePath, encoding = 'utf8') {
+  const target = resolveWithin(root, relativePath);
+  try {
+    const info = await stat(target);
+    if (!info.isFile()) {
+      throw new InvalidInputError(`目标不是文件：${relativePath}`);
+    }
+    return await readFile(target, encoding);
+  } catch (error) {
+    if (error instanceof UtadError) throw error;
+    if (error?.code === 'ENOENT') throw new FileNotFoundError(relativePath);
+    throw error;
+  }
+}
+
+export async function writeTextFile(root, relativePath, content) {
+  if (typeof content !== 'string') {
+    throw new InvalidInputError('content 必须为字符串');
+  }
+  const target = resolveWithin(root, relativePath);
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, content, 'utf8');
+  return target;
+}
+
+/** 列举根目录下符合语料命名规范的 Markdown 文件（按文件名排序） */
