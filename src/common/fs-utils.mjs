@@ -62,3 +62,37 @@ export async function writeTextFile(root, relativePath, content) {
 }
 
 /** 列举根目录下符合语料命名规范的 Markdown 文件（按文件名排序） */
+export async function listCorpusFiles(root) {
+  const entries = await readdir(resolveWithin(root), { withFileTypes: true });
+  return entries
+    .filter((entry) => entry.isFile() && CORPUS_FILE_PATTERN.test(entry.name))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/** 递归列举 src/ 下所有 .mjs 模块（相对路径，POSIX 分隔符） */
+export async function listSourceFiles(root) {
+  const srcDir = resolveWithin(root, 'src');
+  const collected = [];
+
+  async function walk(dir) {
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch (error) {
+      if (error?.code === 'ENOENT') return;
+      throw error;
+    }
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      const absolute = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await walk(absolute);
+      } else if (entry.isFile() && SOURCE_FILE_PATTERN.test(entry.name)) {
+        collected.push(path.relative(path.resolve(root), absolute).split(path.sep).join('/'));
+      }
+    }
+  }
+
+  await walk(srcDir);
+  return collected;
+}
