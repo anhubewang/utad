@@ -96,3 +96,12 @@ export async function listSourceFiles(root) {
   await walk(srcDir);
   return collected;
 }
+
+/** 读取根目录单篇语料文档 */
+export async function readDocument(root, fileName) {
+  assertNonEmptyString(fileName, 'fileName');
+  if (fileName.includes('/') || fileName.includes('\\')) {
+    throw new InvalidInputError('fileName 必须为根目录文件名', { fileName });
+  }
+  return readTextFile(root, fileName);
+}
