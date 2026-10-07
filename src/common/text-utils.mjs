@@ -12,3 +12,15 @@ export function normalizeLineEndings(text) {
   }
   return text.replace(/\r\n?/g, '\n');
 }
+
+export function normalizeWhitespace(text) {
+  return normalizeLineEndings(text).replace(/\s+/g, ' ').trim();
+}
+
+export function sha256(text) {
+  if (typeof text !== 'string') {
+    throw new InvalidInputError('text 必须为字符串');
+  }
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
