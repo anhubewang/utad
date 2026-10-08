@@ -24,3 +24,12 @@ export function sha256(text) {
   return createHash('sha256').update(text, 'utf8').digest('hex');
 }
 
+export function isSectionHeading(line) {
+  return MARKERS.section.test(line.trim());
+}
+
+export function isSourceLine(line) {
+  return line.trim().startsWith(MARKERS.sourcePrefix);
+}
+
+/** 从来源行提取 URL；格式错误时返回 null */
