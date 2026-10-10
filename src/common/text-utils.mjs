@@ -33,3 +33,22 @@ export function isSourceLine(line) {
 }
 
 /** 从来源行提取 URL；格式错误时返回 null */
+export function extractSourceUrl(line) {
+  if (!isSourceLine(line)) return null;
+  const raw = line.trim().slice(MARKERS.sourcePrefix.length).trim();
+  try {
+    const url = new URL(raw);
+    if (!['http:', 'https:'].includes(url.protocol) || !url.hostname) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+export function extractHost(url) {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
