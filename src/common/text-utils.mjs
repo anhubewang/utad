@@ -52,3 +52,16 @@ export function extractHost(url) {
     return null;
   }
 }
+
+/** 解析 "更新时间：YYYY-MM-DD HH:mm" */
+export function parseUpdatedAt(line) {
+  const match = /^更新时间：\s*(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*$/.exec(line.trim());
+  if (!match) return null;
+  const date = new Date(`${match[1]}T${match[2]}:00+08:00`);
+  if (Number.isNaN(date.getTime())) return null;
+  return `${match[1]} ${match[2]}`;
+}
+
+export function splitLines(text) {
+  return normalizeLineEndings(text).split('\n');
+}
