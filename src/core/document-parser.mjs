@@ -190,3 +190,15 @@ function extractBlock(lines, heading) {
   }
   return paragraphs.join('\n');
 }
+
+function extractParagraphs(lines, heading) {
+  const start = findHeadingIndex(lines, heading);
+  if (start === -1) return [];
+  const paragraphs = [];
+  for (let i = start + 1; i < lines.length; i += 1) {
+    const trimmed = lines[i].trim();
+    if (trimmed === MARKERS.digest) break;
+    if (trimmed) paragraphs.push(trimmed);
+  }
+  return paragraphs;
+}
