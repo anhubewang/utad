@@ -19,3 +19,90 @@ function countList(items, fallback = '暂无') {
 }
 
 /** 生成 docs/module-map.md 全文 */
+export function buildModuleMap(inventory, structure) {
+  if (!inventory || !structure) {
+    throw new InvalidInputError('buildModuleMap 需要 inventory 与 structure 两个结果对象');
+  }
+
+  const layerRows = LAYER_ORDER.map((layer) => [
+    `src/${layer}/`,
+    layer,
+    LAYER_DESCRIPTIONS[layer],
+    structure.modules.filter((m) => m.layer === layer).length,
+  ]);
+
+  const moduleRows = structure.modules.map((m) => [
+    `\`${m.file}\``,
+    m.layer ?? '未分层',
+    m.imports.length ? m.imports.map((dep) => `\`${dep}\``).join(', ') : '无',
+  ]);
+
+  const templateRows = inventory.templateHashes.map((hash, index) => [
+    `模板 ${index + 1}`,
+    hash.slice(0, 16),
+  ]);
+
+  const lines = [
+    '# 模块地图与语料盘点',
+    '',
+    `语料更新时间：${inventory.generatedAt ?? '未标注'}（由 \`node src/entry/cli.mjs map\` 自动生成）`,
+    '',
+    '## 1. 分层架构',
+    '',
+    '依赖方向单向：`src/entry` → `src/core` → `src/common`。禁止反向依赖、跨层循环与重复导出声明。',
+    '',
+    table(['目录', '层级', '职责', '模块数'], layerRows),
+    '',
+    '## 2. 模块职责与依赖',
+    '',
+    table(['模块', '层级', '相对导入'], moduleRows),
+    '',
+    '## 3. 结构校验结果',
+    '',
+    `- 分层违规：${structure.violations.length}`,
+    `- 循环引用：${structure.cycles.length}`,
+    `- 重复导出声明：${structure.duplicateDeclarations.length}`,
+    `- 校验状态：${structure.ok ? '通过' : '存在待修复项'}`,
+    '',
+    '## 4. 根目录语料盘点',
+    '',
+    `共发现 ${inventory.corpusFileCount} 份根目录语料文档，本次分析 ${inventory.analyzedFileCount} 份；`
+      + `热点条目 ${inventory.itemCount} 条，有效来源链接 ${inventory.sourceLineCount} 条，`
+      + `异常来源 ${inventory.invalidSourceCount} 条；不同专题正文模板 ${inventory.distinctTemplates} 种。`,
+    '',
+    '### 4.1 专题正文模板分组',
+    '',
+    table(['分组', 'SHA-256 前缀'], templateRows),
+    '',
+    '### 4.2 更新时间分布（Top 20）',
+    '',
+    countList(inventory.updatedAtCounts),
+    '',
+    '### 4.3 热点来源域名（Top 15）',
+    '',
+    countList(inventory.topSourceHosts),
+    '',
+    '### 4.4 来源仓库（Top 15）',
+    '',
+    countList(inventory.topRepos),
+    '',
+    '### 4.5 快报章节分布',
+    '',
+    countList(inventory.sectionCounts),
+    '',
+    '## 5. 根目录文件清单',
+    '',
+    '根目录仅保留原始语料 `*.md` 与本项目的 `README.md`、`CHANGELOG.md`；无可执行入口或重复声明的模块。',
+    '',
+    table(['文件', '更新时间', '热点条目', '来源链接', '模板哈希（前 16 位）'],
+      inventory.documents.map((doc) => [
+        doc.fileName,
+        doc.updatedAt ?? '-',
+        doc.itemCount,
+        doc.sourceLineCount,
+        doc.templateHash.slice(0, 16),
+      ])),
+    '',
+  ];
+  return lines.join('\n');
+}
