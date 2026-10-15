@@ -174,3 +174,19 @@ export function parseDocument(text, fileName = '<memory>', options = {}) {
     diagnostics,
   };
 }
+
+function findHeadingIndex(lines, heading) {
+  return lines.findIndex((line) => line.trim() === heading);
+}
+
+function extractBlock(lines, heading) {
+  const start = findHeadingIndex(lines, heading);
+  if (start === -1) return '';
+  const paragraphs = [];
+  for (let i = start + 1; i < lines.length; i += 1) {
+    const trimmed = lines[i].trim();
+    if (trimmed === MARKERS.body || trimmed === MARKERS.digest) break;
+    if (trimmed) paragraphs.push(trimmed);
+  }
+  return paragraphs.join('\n');
+}
