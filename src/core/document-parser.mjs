@@ -42,3 +42,135 @@ export function extractRepo(url) {
  * @param {string} fileName 文档文件名（用于诊断）
  * @param {{ strict?: boolean }} options strict=true 时结构异常直接抛 ParseError
  */
+export function parseDocument(text, fileName = '<memory>', options = {}) {
+  if (typeof fileName !== 'string' || fileName.trim() === '') {
+    throw new InvalidInputError('fileName 必须为非空字符串');
+  }
+  const strict = options.strict !== false;
+  if (typeof text !== 'string') {
+    throw new ParseError(`文档内容必须为字符串：${fileName}`, { fileName });
+  }
+
+  const normalized = normalizeLineEndings(text);
+  const lines = splitLines(normalized);
+  const diagnostics = [];
+
+  const report = (code, message, lineNumber) => {
+    diagnostics.push({ code, message, lineNumber });
+    if (strict) {
+      throw new ParseError(`${fileName}:${lineNumber} ${message}`, { fileName, lineNumber, code });
+    }
+  };
+
+  const title = lines.find((line) => line.trim() !== '')?.trim() ?? '';
+  if (!title) report('missing-title', '缺少文档标题', 1);
+
+  const updatedAtLine = lines.find((line) => line.trim().startsWith(MARKERS.updatedAt));
+  const updatedAt = updatedAtLine ? parseUpdatedAt(updatedAtLine) : null;
+  if (updatedAtLine && !updatedAt) {
+    report('invalid-updated-at', '更新时间格式无效', lines.indexOf(updatedAtLine) + 1);
+  }
+
+  const columnLine = lines.find((line) => line.trim().startsWith(MARKERS.column));
+  const { column, topic } = columnLine ? parseColumnLine(columnLine) : { column: null, topic: null };
+
+  const digestIndex = lines.findIndex((line) => line.trim() === MARKERS.digest);
+  if (digestIndex === -1) {
+    report('missing-digest', `缺少热点快报标记「${MARKERS.digest}」`, lines.length);
+  }
+
+  const headerLines = digestIndex === -1 ? lines : lines.slice(0, digestIndex);
+  const abstract = extractBlock(headerLines, MARKERS.abstract);
+  const body = extractParagraphs(headerLines, MARKERS.body);
+  if (!abstract) report('missing-abstract', '缺少摘要内容', 1);
+  if (body.length === 0) report('missing-body', '缺少正文内容', 1);
+
+  const templateHash = sha256(`${abstract}\n${body.join('\n')}`);
+
+  const items = [];
+  const sections = [];
+  const invalidSources = [];
+  let currentSection = null;
+  let pendingTitle = null;
+  let pendingLine = 0;
+
+  const digestLines = digestIndex === -1 ? [] : lines.slice(digestIndex + 1);
+  for (let i = 0; i < digestLines.length; i += 1) {
+    const line = digestLines[i];
+    const lineNumber = digestIndex + 2 + i;
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+
+    if (isSectionHeading(trimmed)) {
+      if (pendingTitle) {
+        report('missing-source', `热点条目「${pendingTitle}」缺少来源链接`, pendingLine);
+        items.push({ title: pendingTitle, section: currentSection, sourceUrl: null, sourceHost: null, repo: null, lineNumber: pendingLine });
+        pendingTitle = null;
+      }
+      currentSection = trimmed;
+      sections.push({ heading: trimmed, itemCount: 0 });
+      continue;
+    }
+
+    if (isSourceLine(trimmed)) {
+      const url = extractSourceUrl(trimmed);
+      if (!url) {
+        invalidSources.push({ lineNumber, text: trimmed });
+        report('invalid-source', `来源链接格式无效：${trimmed.slice(0, 80)}`, lineNumber);
+        continue;
+      }
+      const item = {
+        title: pendingTitle,
+        section: currentSection,
+        sourceUrl: url,
+        sourceHost: extractHost(url),
+        repo: extractRepo(url),
+        lineNumber: pendingLine || lineNumber,
+      };
+      if (!item.title) {
+        report('orphan-source', `来源链接缺少对应热点条目：${url}`, lineNumber);
+      }
+      items.push(item);
+      if (currentSection) {
+        const section = sections[sections.length - 1];
+        if (section) section.itemCount += 1;
+      }
+      pendingTitle = null;
+      continue;
+    }
+
+    if (pendingTitle) {
+      report('missing-source', `热点条目「${pendingTitle}」缺少来源链接`, pendingLine);
+      items.push({ title: pendingTitle, section: currentSection, sourceUrl: null, sourceHost: null, repo: null, lineNumber: pendingLine });
+    }
+    pendingTitle = trimmed;
+    pendingLine = lineNumber;
+  }
+
+  if (pendingTitle) {
+    report('missing-source', `热点条目「${pendingTitle}」缺少来源链接`, pendingLine);
+    items.push({ title: pendingTitle, section: currentSection, sourceUrl: null, sourceHost: null, repo: null, lineNumber: pendingLine });
+  }
+
+  const sourceHosts = [...new Set(items.map((item) => item.sourceHost).filter(Boolean))].sort();
+  const repos = [...new Set(items.map((item) => item.repo).filter(Boolean))].sort();
+
+  return {
+    fileName,
+    title,
+    updatedAt,
+    column,
+    topic,
+    abstract,
+    body,
+    templateHash,
+    sections,
+    items,
+    invalidSources,
+    sourceHosts,
+    repos,
+    itemCount: items.length,
+    sourceLineCount: items.filter((item) => item.sourceUrl).length,
+    diagnostics,
+  };
+}
