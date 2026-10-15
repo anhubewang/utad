@@ -126,3 +126,85 @@ export function extractExportNames(source) {
  * @param {string} root 项目根目录
  * @param {{ throwOnViolation?: boolean }} options 默认只收集诊断，不抛出
  */
+export async function analyzeSourceStructure(root, options = {}) {
+  const files = await listSourceFiles(root);
+  const sources = new Map();
+  for (const file of files) {
+    sources.set(file, await readTextFile(root, file));
+  }
+
+  const edges = new Map();
+  const violations = [];
+  const declarations = new Map();
+  const duplicates = [];
+
+  for (const file of files) {
+    const layer = getLayerOf(file);
+    if (!layer) {
+      violations.push({ from: file, to: null, reason: '文件未归入 entry/core/common 分层' });
+    }
+    const source = sources.get(file);
+    const imports = extractImports(source);
+    edges.set(file, []);
+
+    for (const specifier of imports) {
+      const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier));
+      if (!SOURCE_FILE_PATTERN.test(target)) {
+        violations.push({ from: file, to: specifier, reason: '仅允许导入 .mjs 模块' });
+        continue;
+      }
+      if (!sources.has(target)) {
+        violations.push({ from: file, to: target, reason: '导入目标不存在' });
+        continue;
+      }
+      edges.get(file).push(target);
+      const targetLayer = getLayerOf(target);
+      const allowed = LAYER_ALLOWED_DEPS[layer] ?? [];
+      if (layer && targetLayer !== layer && !allowed.includes(targetLayer)) {
+        violations.push({
+          from: file,
+          to: target,
+          reason: `分层依赖违规：${layer} 不得依赖 ${targetLayer ?? '未分层模块'}`,
+        });
+      }
+    }
+
+    for (const name of extractExportNames(source)) {
+      if (!declarations.has(name)) declarations.set(name, []);
+      declarations.get(name).push(file);
+    }
+  }
+
+  for (const [name, owners] of declarations) {
+    if (owners.length > 1) {
+      duplicates.push({ name, files: owners.sort() });
+    }
+  }
+
+  const cycles = findCycles(edges);
+  const result = {
+    root,
+    moduleCount: files.length,
+    layerOrder: LAYER_ORDER,
+    modules: files.map((file) => ({ file, layer: getLayerOf(file), imports: edges.get(file) ?? [] })),
+    violations,
+    cycles,
+    duplicateDeclarations: duplicates,
+    ok: violations.length === 0 && cycles.length === 0 && duplicates.length === 0,
+  };
+
+  if (options.throwOnViolation) {
+    if (violations.length > 0) {
+      const first = violations[0];
+      throw new LayerViolationError(`${first.from} -> ${first.to}: ${first.reason}`, first);
+    }
+    if (cycles.length > 0) throw new CycleDetectedError(cycles[0]);
+    if (duplicates.length > 0) {
+      throw new DuplicateDeclarationError(
+        `重复导出声明：${duplicates[0].name}（${duplicates[0].files.join(', ')}）`,
+        duplicates[0],
+      );
+    }
+  }
+  return result;
+}
