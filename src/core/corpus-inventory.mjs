@@ -208,3 +208,36 @@ export async function analyzeSourceStructure(root, options = {}) {
   }
   return result;
 }
+
+/** 使用 DFS 检测有向图中的唯一简单环 */
+function findCycles(edges) {
+  const state = new Map();
+  const stack = [];
+  const cycles = [];
+  const seen = new Set();
+
+  function visit(node) {
+    state.set(node, 1);
+    stack.push(node);
+    for (const next of edges.get(node) ?? []) {
+      if (state.get(next) === 1) {
+        const start = stack.indexOf(next);
+        const cycle = [...stack.slice(start), next];
+        const key = [...cycle.slice(0, -1)].sort().join('|');
+        if (!seen.has(key)) {
+          seen.add(key);
+          cycles.push(cycle);
+        }
+      } else if (!state.get(next)) {
+        visit(next);
+      }
+    }
+    stack.pop();
+    state.set(node, 2);
+  }
+
+  for (const node of edges.keys()) {
+    if (!state.get(node)) visit(node);
+  }
+  return cycles;
+}
