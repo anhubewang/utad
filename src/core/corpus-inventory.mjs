@@ -94,3 +94,35 @@ export function getLayerOf(relativePath) {
   const match = /^src\/(entry|core|common)\/[^/]+$/.exec(normalized);
   return match ? match[1] : null;
 }
+
+/** 提取 ESM import 语句中的相对模块路径 */
+export function extractImports(source) {
+  const pattern = /(?:^|\n)\s*import\s+(?:[\s\S]*?\s+from\s+)?['"]([^'"]+)['"]/g;
+  const imports = [];
+  for (const match of source.matchAll(pattern)) {
+    const specifier = match[1];
+    if (specifier.startsWith('.')) imports.push(specifier);
+  }
+  return imports;
+}
+
+/** 提取顶层导出声明名，用于检测重复声明 */
+export function extractExportNames(source) {
+  const names = new Set();
+  const declarationPattern = /^export\s+(?:async\s+)?(?:function|class|const|let|var)\s+([A-Za-z_$][\w$]*)/gm;
+  for (const match of source.matchAll(declarationPattern)) names.add(match[1]);
+  const listPattern = /^export\s*\{([^}]+)\}/gm;
+  for (const match of source.matchAll(listPattern)) {
+    for (const part of match[1].split(',')) {
+      const cleaned = part.trim().split(/\s+as\s+/)[0].trim();
+      if (cleaned) names.add(cleaned);
+    }
+  }
+  return [...names].sort();
+}
+
+/**
+ * 分析 src/ 的分层依赖、循环引用与重复导出声明。
+ * @param {string} root 项目根目录
+ * @param {{ throwOnViolation?: boolean }} options 默认只收集诊断，不抛出
+ */
