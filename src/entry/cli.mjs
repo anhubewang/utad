@@ -55,3 +55,49 @@ export function parseArgs(argv) {
   }
   return { command, options };
 }
+
+export async function run(argv = process.argv.slice(2), io = {}) {
+  const out = io.out ?? console.log;
+  const err = io.err ?? console.error;
+  const defaultRoot = io.root ?? getDefaultRoot();
+
+  try {
+    const { command, options } = parseArgs(argv);
+    const root = options.root ?? defaultRoot;
+
+    if (command === 'help') {
+      out(USAGE.trim());
+      return EXIT_CODES.ok;
+    }
+
+    if (command === 'check') {
+      const structure = await analyzeSourceStructure(root);
+      if (structure.ok) {
+        out(`结构校验通过：${structure.moduleCount} 个模块，0 违规，0 循环引用，0 重复声明`);
+        return EXIT_CODES.ok;
+      }
+      for (const v of structure.violations) out(`分层违规：${v.from} -> ${v.to} (${v.reason})`);
+      for (const c of structure.cycles) out(`循环引用：${c.join(' -> ')}`);
+      for (const d of structure.duplicateDeclarations) out(`重复声明：${d.name} @ ${d.files.join(', ')}`);
+      return EXIT_CODES.runtime;
+    }
+
+    const inventory = await inventoryCorpus(root, { limit: options.limit });
+    if (command === 'inventory') {
+      out(JSON.stringify(options.json ? inventory : buildInventorySummary(inventory), null, 2));
+      return EXIT_CODES.ok;
+    }
+
+    const structure = await analyzeSourceStructure(root);
+    const target = options.out ?? MODULE_MAP_PATH;
+    const content = buildModuleMap(inventory, structure);
+    await writeTextFile(root, target, content);
+    out(`已生成 ${target}（${inventory.analyzedFileCount} 份文档，${structure.moduleCount} 个模块）`);
+    return EXIT_CODES.ok;
+  } catch (error) {
+    err(JSON.stringify(toErrorPayload(error), null, 2));
+    return error?.name === 'UnknownCommandError' || error?.name === 'InvalidInputError'
+      ? EXIT_CODES.usage
+      : EXIT_CODES.runtime;
+  }
+}
