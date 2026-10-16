@@ -19,3 +19,39 @@ const USAGE = `用法：node src/entry/cli.mjs <command> [options]
   check     [--root PATH]                         校验分层、循环引用与重复声明
 `;
 
+export function parseArgs(argv) {
+  const args = [...argv];
+  const command = args.shift();
+  if (!command || command === '--help' || command === '-h') {
+    return { command: 'help', options: {} };
+  }
+  if (!['inventory', 'map', 'check'].includes(command)) {
+    throw new UnknownCommandError(command);
+  }
+
+  const options = {};
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === '--json') {
+      options.json = true;
+    } else if (arg === '--limit' || arg === '--out' || arg === '--root') {
+      const value = args[++i];
+      if (value === undefined || value.startsWith('--')) {
+        throw new InvalidInputError(`${arg} 缺少参数值`);
+      }
+      const key = arg.slice(2);
+      if (key === 'limit') {
+        const parsed = Number(value);
+        if (!Number.isInteger(parsed) || parsed < 0) {
+          throw new InvalidInputError('--limit 必须为非负整数', { value });
+        }
+        options.limit = parsed;
+      } else {
+        options[key] = value;
+      }
+    } else {
+      throw new InvalidInputError(`无法识别的参数：${arg}`);
+    }
+  }
+  return { command, options };
+}
