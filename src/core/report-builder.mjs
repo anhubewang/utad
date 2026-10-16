@@ -106,3 +106,18 @@ export function buildModuleMap(inventory, structure) {
   ];
   return lines.join('\n');
 }
+
+export function buildInventorySummary(inventory) {
+  if (!inventory) throw new InvalidInputError('buildInventorySummary 需要 inventory 结果对象');
+  return {
+    corpusFileCount: inventory.corpusFileCount,
+    analyzedFileCount: inventory.analyzedFileCount,
+    itemCount: inventory.itemCount,
+    sourceLineCount: inventory.sourceLineCount,
+    invalidSourceCount: inventory.invalidSourceCount,
+    distinctTemplates: inventory.distinctTemplates,
+    topSourceHosts: inventory.topSourceHosts,
+    topRepos: inventory.topRepos,
+    updatedAtCounts: inventory.updatedAtCounts,
+  };
+}
