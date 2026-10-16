@@ -101,3 +101,11 @@ export async function run(argv = process.argv.slice(2), io = {}) {
       : EXIT_CODES.runtime;
   }
 }
+
+const invokedDirectly = Boolean(process.argv[1])
+  && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+
+if (invokedDirectly) {
+  const code = await run();
+  process.exitCode = code;
+}
