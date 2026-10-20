@@ -45,3 +45,9 @@ src/entry  ──▶  src/core  ──▶  src/common
 # 输出全量语料盘点 JSON 摘要
 npm run inventory
 
+# 重新生成 docs/module-map.md
+npm run map
+
+# 校验分层、循环引用与重复声明
+npm run check
+
