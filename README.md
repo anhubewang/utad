@@ -51,3 +51,29 @@ npm run map
 # 校验分层、循环引用与重复声明
 npm run check
 
+# 运行单元测试
+npm test
+```
+
+也可以直接调用入口：
+
+```bash
+node src/entry/cli.mjs inventory --json
+node src/entry/cli.mjs map --out docs/module-map.md
+node src/entry/cli.mjs check
+```
+
+对单个文档做解析：
+
+```js
+import { parseDocument } from './src/core/document-parser.mjs';
+import { readDocument } from './src/common/fs-utils.mjs';
+
+const doc = parseDocument(readDocument('abiwr-08283.md'), 'abiwr-08283.md');
+console.log(doc.title, doc.itemCount, doc.sourceHosts.length);
+```
+
+## 文档
+
+- [模块地图与语料盘点](docs/module-map.md)
+- [变更日志](CHANGELOG.md)
