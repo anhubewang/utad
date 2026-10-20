@@ -37,3 +37,11 @@ src/entry  ──▶  src/core  ──▶  src/common
 
 `npm run check` 会校验上述规则并输出循环引用或重复声明诊断。
 
+## 快速开始
+
+无需安装第三方依赖（Node.js >= 22）：
+
+```bash
+# 输出全量语料盘点 JSON 摘要
+npm run inventory
+
