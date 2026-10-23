@@ -3,8 +3,16 @@
  * 所有核心流程错误均携带字段、阈值与恢复建议，避免静默失败。
  */
 
+import { RECOVERY_STRATEGIES } from './constants.mjs';
+
 export const ERROR_CODES = Object.freeze({
   invalidInput: 'INVALID_INPUT',
+  emptyInput: 'EMPTY_INPUT',
+  fieldTooLong: 'FIELD_TOO_LONG',
+  valueOutOfRange: 'VALUE_OUT_OF_RANGE',
+  invalidState: 'INVALID_STATE',
+  missingDependency: 'MISSING_DEPENDENCY',
+  documentTooLarge: 'DOCUMENT_TOO_LARGE',
   pathEscape: 'PATH_ESCAPE',
   fileNotFound: 'FILE_NOT_FOUND',
   parseFailed: 'PARSE_FAILED',
@@ -16,7 +24,7 @@ export const ERROR_CODES = Object.freeze({
 });
 
 export class UtadError extends Error {
-  constructor(code, message, detail = null) {
+  constructor(code, message, detail = null, recovery = null) {
     super(message);
     this.name = new.target.name;
     this.code = code;
