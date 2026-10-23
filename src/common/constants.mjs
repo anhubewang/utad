@@ -1,5 +1,5 @@
 /**
- * 项目唯一常量声明：路径、分层规则与文档标记。
+ * 项目唯一常量声明：路径、分层规则、文档标记与边界校验阈值。
  * 仅可被 src/core 与 src/entry 引用，禁止反向依赖。
  */
 
@@ -27,6 +27,50 @@ export const MODULE_MAP_PATH = 'docs/module-map.md';
 
 export const CORPUS_FILE_PATTERN = /^[a-z]{5}-\d{5}\.md$/;
 export const SOURCE_FILE_PATTERN = /\.mjs$/;
+
+/** 核心流程输入边界上限，超限一律返回带上下文的错误（不截断、不静默忽略） */
+export const LIMITS = Object.freeze({
+  maxPathLength: 4096,
+  maxFileNameLength: 128,
+  maxDocumentBytes: 2 * 1024 * 1024,
+  maxLineLength: 4096,
+  maxTitleLength: 200,
+  maxFieldLength: 512,
+  maxItemTitleLength: 300,
+  maxDocumentLines: 20000,
+  maxItemsPerDocument: 10000,
+  maxSectionCount: 500,
+  maxInventoryLimit: 100000,
+  maxReportCount: 500,
+});
+
+export const COMMANDS = Object.freeze(['inventory', 'map', 'check', 'help']);
+
+export const COMMAND_OPTIONS = Object.freeze({
+  inventory: Object.freeze(['--json', '--limit', '--root', '--strict']),
+  map: Object.freeze(['--out', '--root', '--strict']),
+  check: Object.freeze(['--root']),
+  help: Object.freeze([]),
+});
+
+/** 每类错误的推荐恢复策略，随错误载荷一并返回给调用方 */
+export const RECOVERY_STRATEGIES = Object.freeze({
+  EMPTY_INPUT: '补充必填输入后重试；批量场景可跳过该条目并记录诊断。',
+  FIELD_TOO_LONG: '缩短超长字段或拆分文档后重试；不得直接截断原始语料。',
+  VALUE_OUT_OF_RANGE: '将数值调整到允许区间后重试。',
+  INVALID_STATE: '检查输入顺序与结构完整性，修复非法状态后重试。',
+  MISSING_DEPENDENCY: '确认依赖文件/目录存在且路径正确后重试。',
+  DOCUMENT_TOO_LARGE: '缩小文档体积或使用 --limit 分批处理后重试。',
+  PATH_ESCAPE: '使用项目根目录内的相对路径，或显式指定可信的 --root。',
+  FILE_NOT_FOUND: '核对文件名与 --root 后重试。',
+  PARSE_FAILED: '使用非 strict 模式收集诊断，或修复报告中标注的行号后重试。',
+  LAYER_VIOLATION: '调整导入方向，保持 entry -> core -> common 单向依赖。',
+  CYCLE_DETECTED: '移除循环依赖边后重试。',
+  DUPLICATE_DECLARATION: '重命名重复的顶层导出符号后重试。',
+  UNKNOWN_COMMAND: '运行 --help 查看支持的命令与参数。',
+  INVALID_INPUT: '按照错误信息修正参数后重试。',
+  RUNTIME_ERROR: '检查错误详情与输入环境，必要时以 --json 输出完整诊断。',
+});
 
 export const MARKERS = Object.freeze({
   updatedAt: '更新时间：',
