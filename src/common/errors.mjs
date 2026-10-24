@@ -29,6 +29,7 @@ export class UtadError extends Error {
     this.name = new.target.name;
     this.code = code;
     this.detail = detail;
+    this.recovery = recovery ?? RECOVERY_STRATEGIES[code] ?? null;
   }
 
   toJSON() {
@@ -37,6 +38,7 @@ export class UtadError extends Error {
       code: this.code,
       message: this.message,
       detail: this.detail,
+      recovery: this.recovery,
     };
   }
 }
@@ -44,6 +46,54 @@ export class UtadError extends Error {
 export class InvalidInputError extends UtadError {
   constructor(message, detail = null) {
     super(ERROR_CODES.invalidInput, message, detail);
+  }
+}
+
+export class EmptyInputError extends UtadError {
+  constructor(field, context = {}) {
+    super(ERROR_CODES.emptyInput, `${field} 不能为空`, { field, ...context });
+  }
+}
+
+export class FieldTooLongError extends UtadError {
+  constructor(field, actual, maxLength, context = {}) {
+    super(
+      ERROR_CODES.fieldTooLong,
+      `${field} 长度 ${actual} 超过上限 ${maxLength}`,
+      { field, actual, maxLength, ...context },
+    );
+  }
+}
+
+export class ValueOutOfRangeError extends UtadError {
+  constructor(field, value, min, max, context = {}) {
+    super(
+      ERROR_CODES.valueOutOfRange,
+      `${field} 取值 ${value} 超出允许区间 [${min}, ${max}]`,
+      { field, value, min, max, ...context },
+    );
+  }
+}
+
+export class InvalidStateError extends UtadError {
+  constructor(message, detail = null) {
+    super(ERROR_CODES.invalidState, message, detail);
+  }
+}
+
+export class MissingDependencyError extends UtadError {
+  constructor(dependency, context = {}) {
+    super(ERROR_CODES.missingDependency, `缺失依赖：${dependency}`, { dependency, ...context });
+  }
+}
+
+export class DocumentTooLargeError extends UtadError {
+  constructor(target, bytes, maxBytes) {
+    super(
+      ERROR_CODES.documentTooLarge,
+      `文档体积 ${bytes} 字节超过上限 ${maxBytes} 字节：${target}`,
+      { target, bytes, maxBytes },
+    );
   }
 }
 
