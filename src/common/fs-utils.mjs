@@ -1,12 +1,27 @@
 /**
  * 受控文件系统工具：路径边界校验、语料与源码列举、文本读写。
+ * 所有失败均抛出带上下文与恢复策略的 UtadError，不静默返回空集合。
  */
 
 import { readFile, readdir, stat, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CORPUS_FILE_PATTERN, SOURCE_FILE_PATTERN } from './constants.mjs';
-import { FileNotFoundError, InvalidInputError, PathEscapeError, UtadError } from './errors.mjs';
+import {
+  CORPUS_FILE_PATTERN,
+  LIMITS,
+  SOURCE_FILE_PATTERN,
+  SOURCE_ROOT,
+} from './constants.mjs';
+import {
+  DocumentTooLargeError,
+  EmptyInputError,
+  FieldTooLongError,
+  FileNotFoundError,
+  InvalidInputError,
+  MissingDependencyError,
+  PathEscapeError,
+  UtadError,
+} from './errors.mjs';
 
 const CURRENT_FILE = fileURLToPath(import.meta.url);
 

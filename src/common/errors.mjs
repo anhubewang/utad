@@ -146,5 +146,6 @@ export function toErrorPayload(error) {
     code: ERROR_CODES.runtime,
     message: error instanceof Error ? error.message : String(error),
     detail: null,
+    recovery: RECOVERY_STRATEGIES[ERROR_CODES.runtime],
   };
 }
