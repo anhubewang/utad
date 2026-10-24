@@ -32,15 +32,24 @@ export function getDefaultRoot() {
 
 function assertNonEmptyString(value, label) {
   if (typeof value !== 'string' || value.trim() === '') {
-    throw new InvalidInputError(`${label} 必须为非空字符串`, { value });
+    throw new EmptyInputError(label, { value });
+  }
+  if (value.length > LIMITS.maxPathLength) {
+    throw new FieldTooLongError(label, value.length, LIMITS.maxPathLength);
   }
 }
 
-/** 将相对路径解析到 root 内，拒绝任何越界路径 */
+/** 将相对路径解析到 root 内，拒绝越界、空值与超长路径 */
 export function resolveWithin(root, relativePath = '') {
   assertNonEmptyString(root, 'root');
   if (typeof relativePath !== 'string') {
     throw new InvalidInputError('relativePath 必须为字符串', { relativePath });
+  }
+  if (relativePath.length > LIMITS.maxPathLength) {
+    throw new FieldTooLongError('relativePath', relativePath.length, LIMITS.maxPathLength);
+  }
+  if (relativePath.includes('\0')) {
+    throw new InvalidInputError('relativePath 包含非法空字符', { relativePath });
   }
   const base = path.resolve(root);
   const target = path.resolve(base, relativePath);
