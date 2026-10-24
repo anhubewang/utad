@@ -54,14 +54,37 @@ export function resolveWithin(root, relativePath = '') {
   const base = path.resolve(root);
   const target = path.resolve(base, relativePath);
   const rel = path.relative(base, target);
-  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+  if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
     throw new PathEscapeError(relativePath, base);
   }
   return target;
 }
 
+async function assertReadableFile(target, relativePath) {
+  let info;
+  try {
+    info = await stat(target);
+  } catch (error) {
+    if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') {
+      throw new FileNotFoundError(relativePath);
+    }
+    throw error;
+  }
+  if (!info.isFile()) {
+    throw new InvalidInputError(`目标不是文件：${relativePath}`, { target: relativePath });
+  }
+  if (info.size > LIMITS.maxDocumentBytes) {
+    throw new DocumentTooLargeError(relativePath, info.size, LIMITS.maxDocumentBytes);
+  }
+  return info;
+}
+
 export async function readTextFile(root, relativePath, encoding = 'utf8') {
   const target = resolveWithin(root, relativePath);
+  if (relativePath === '' || relativePath === '.') {
+    throw new InvalidInputError('relativePath 必须指向文件', { relativePath });
+  }
+  await assertReadableFile(target, relativePath);
   try {
     const info = await stat(target);
     if (!info.isFile()) {
