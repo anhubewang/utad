@@ -123,11 +123,15 @@ export async function listCorpusFiles(root) {
     .filter((entry) => entry.isFile() && CORPUS_FILE_PATTERN.test(entry.name))
     .map((entry) => entry.name)
     .sort();
+  if (matched.length === 0) {
+    throw new EmptyInputError('根目录语料文档', { root });
+  }
+  return matched;
 }
 
 /** 递归列举 src/ 下所有 .mjs 模块（相对路径，POSIX 分隔符） */
 export async function listSourceFiles(root) {
-  const srcDir = resolveWithin(root, 'src');
+  const srcDir = resolveWithin(root, SOURCE_ROOT);
   const collected = [];
 
   async function walk(dir) {
@@ -135,7 +139,9 @@ export async function listSourceFiles(root) {
     try {
       entries = await readdir(dir, { withFileTypes: true });
     } catch (error) {
-      if (error?.code === 'ENOENT') return;
+      if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') {
+        throw new MissingDependencyError(`源码目录 ${dir}`, { root });
+      }
       throw error;
     }
     for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
