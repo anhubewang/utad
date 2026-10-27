@@ -35,14 +35,16 @@ function assertLineWithinLimit(line, label = 'line') {
 }
 
 export function isSectionHeading(line) {
+  assertLineWithinLimit(line);
   return MARKERS.section.test(line.trim());
 }
 
 export function isSourceLine(line) {
+  assertLineWithinLimit(line);
   return line.trim().startsWith(MARKERS.sourcePrefix);
 }
 
-/** 从来源行提取 URL；格式错误时返回 null */
+/** 从来源行提取 URL；空行、超长行或格式错误时返回 null */
 export function extractSourceUrl(line) {
   if (!isSourceLine(line)) return null;
   const raw = line.trim().slice(MARKERS.sourcePrefix.length).trim();
