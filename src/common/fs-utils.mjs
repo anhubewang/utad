@@ -155,13 +155,19 @@ export async function listSourceFiles(root) {
   }
 
   await walk(srcDir);
+  if (collected.length === 0) {
+    throw new EmptyInputError(`源码模块（${SOURCE_ROOT}/**/*.mjs）`, { root });
+  }
   return collected;
 }
 
-/** 读取根目录单篇语料文档 */
+/** 读取根目录单篇语料文档；校验文件名边界与语料命名规范 */
 export async function readDocument(root, fileName) {
   assertNonEmptyString(fileName, 'fileName');
-  if (fileName.includes('/') || fileName.includes('\\')) {
+  if (fileName.length > LIMITS.maxFileNameLength) {
+    throw new FieldTooLongError('fileName', fileName.length, LIMITS.maxFileNameLength);
+  }
+  if (fileName.includes('/') || fileName.includes('\\') || fileName.includes('\0')) {
     throw new InvalidInputError('fileName 必须为根目录文件名', { fileName });
   }
   return readTextFile(root, fileName);
