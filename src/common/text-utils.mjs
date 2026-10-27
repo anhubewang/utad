@@ -9,7 +9,7 @@ import { EmptyInputError, FieldTooLongError, InvalidInputError } from './errors.
 
 export function normalizeLineEndings(text) {
   if (typeof text !== 'string') {
-    throw new InvalidInputError('text 必须为字符串');
+    throw new InvalidInputError('text 必须为字符串', { type: typeof text });
   }
   return text.replace(/\r\n?/g, '\n');
 }
@@ -20,9 +20,18 @@ export function normalizeWhitespace(text) {
 
 export function sha256(text) {
   if (typeof text !== 'string') {
-    throw new InvalidInputError('text 必须为字符串');
+    throw new InvalidInputError('text 必须为字符串', { type: typeof text });
   }
   return createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
+function assertLineWithinLimit(line, label = 'line') {
+  if (typeof line !== 'string') {
+    throw new InvalidInputError(`${label} 必须为字符串`, { type: typeof line });
+  }
+  if (line.length > LIMITS.maxLineLength) {
+    throw new FieldTooLongError(label, line.length, LIMITS.maxLineLength);
+  }
 }
 
 export function isSectionHeading(line) {
