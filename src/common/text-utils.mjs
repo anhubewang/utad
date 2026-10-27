@@ -46,8 +46,9 @@ export function isSourceLine(line) {
 
 /** 从来源行提取 URL；空行、超长行或格式错误时返回 null */
 export function extractSourceUrl(line) {
-  if (!isSourceLine(line)) return null;
+  if (typeof line !== 'string' || !isSourceLine(line)) return null;
   const raw = line.trim().slice(MARKERS.sourcePrefix.length).trim();
+  if (!raw || raw.length > LIMITS.maxFieldLength) return null;
   try {
     const url = new URL(raw);
     if (!['http:', 'https:'].includes(url.protocol) || !url.hostname) return null;
@@ -58,6 +59,7 @@ export function extractSourceUrl(line) {
 }
 
 export function extractHost(url) {
+  if (typeof url !== 'string' || url.length > LIMITS.maxFieldLength) return null;
   try {
     return new URL(url).hostname.toLowerCase();
   } catch {
