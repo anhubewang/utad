@@ -86,10 +86,6 @@ export async function readTextFile(root, relativePath, encoding = 'utf8') {
   }
   await assertReadableFile(target, relativePath);
   try {
-    const info = await stat(target);
-    if (!info.isFile()) {
-      throw new InvalidInputError(`目标不是文件：${relativePath}`);
-    }
     return await readFile(target, encoding);
   } catch (error) {
     if (error instanceof UtadError) throw error;
@@ -103,6 +99,9 @@ export async function writeTextFile(root, relativePath, content) {
     throw new InvalidInputError('content 必须为字符串');
   }
   const target = resolveWithin(root, relativePath);
+  if (relativePath === '' || relativePath === '.') {
+    throw new InvalidInputError('relativePath 必须指向文件', { relativePath });
+  }
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, content, 'utf8');
   return target;
@@ -110,8 +109,17 @@ export async function writeTextFile(root, relativePath, content) {
 
 /** 列举根目录下符合语料命名规范的 Markdown 文件（按文件名排序） */
 export async function listCorpusFiles(root) {
-  const entries = await readdir(resolveWithin(root), { withFileTypes: true });
-  return entries
+  const dir = resolveWithin(root);
+  let entries;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch (error) {
+    if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') {
+      throw new MissingDependencyError(`语料目录 ${dir}`, { root });
+    }
+    throw error;
+  }
+  const matched = entries
     .filter((entry) => entry.isFile() && CORPUS_FILE_PATTERN.test(entry.name))
     .map((entry) => entry.name)
     .sort();
