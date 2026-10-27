@@ -1,10 +1,11 @@
 /**
  * 通用文本工具：归一化、指纹、章节与来源行识别。
+ * 对空输入、超长行与非法日期返回 null 或抛出带上下文的 UtadError。
  */
 
 import { createHash } from 'node:crypto';
-import { MARKERS } from './constants.mjs';
-import { InvalidInputError } from './errors.mjs';
+import { LIMITS, MARKERS } from './constants.mjs';
+import { EmptyInputError, FieldTooLongError, InvalidInputError } from './errors.mjs';
 
 export function normalizeLineEndings(text) {
   if (typeof text !== 'string') {

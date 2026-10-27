@@ -170,5 +170,8 @@ export async function readDocument(root, fileName) {
   if (fileName.includes('/') || fileName.includes('\\') || fileName.includes('\0')) {
     throw new InvalidInputError('fileName 必须为根目录文件名', { fileName });
   }
+  if (!CORPUS_FILE_PATTERN.test(fileName)) {
+    throw new InvalidInputError(`fileName 不符合语料命名规范：${fileName}`, { fileName });
+  }
   return readTextFile(root, fileName);
 }
