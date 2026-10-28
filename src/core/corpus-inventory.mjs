@@ -1,10 +1,16 @@
 /**
  * 核心流程：全量语料盘点与源码分层/依赖/重复声明分析。
  * 只依赖 src/common 与同层 document-parser。
+ * 边界校验覆盖空输入、超长字段、越界数值、非法状态与缺失依赖。
  */
 
 import path from 'node:path';
-import { LAYER_ALLOWED_DEPS, LAYER_ORDER, SOURCE_FILE_PATTERN } from '../common/constants.mjs';
+import {
+  LAYER_ALLOWED_DEPS,
+  LAYER_ORDER,
+  LIMITS,
+  SOURCE_FILE_PATTERN,
+} from '../common/constants.mjs';
 import {
   CycleDetectedError,
   DuplicateDeclarationError,

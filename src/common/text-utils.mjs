@@ -93,3 +93,26 @@ export function parseUpdatedAt(line) {
 export function splitLines(text) {
   return normalizeLineEndings(text).split('\n');
 }
+
+/** 校验非空文本并限制总长度与行数，供核心流程统一调用 */
+export function assertTextWithinLimits(text, label = 'text', context = {}) {
+  if (typeof text !== 'string' || text.trim() === '') {
+    throw new EmptyInputError(label, context);
+  }
+  if (Buffer.byteLength(text, 'utf8') > LIMITS.maxDocumentBytes) {
+    throw new FieldTooLongError(
+      label,
+      Buffer.byteLength(text, 'utf8'),
+      LIMITS.maxDocumentBytes,
+      { ...context, unit: 'bytes' },
+    );
+  }
+  const lineCount = normalizeLineEndings(text).split('\n').length;
+  if (lineCount > LIMITS.maxDocumentLines) {
+    throw new FieldTooLongError(label, lineCount, LIMITS.maxDocumentLines, {
+      ...context,
+      unit: 'lines',
+    });
+  }
+  return text;
+}
