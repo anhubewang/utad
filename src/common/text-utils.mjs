@@ -67,13 +67,27 @@ export function extractHost(url) {
   }
 }
 
-/** 解析 "更新时间：YYYY-MM-DD HH:mm" */
+/** 解析 "更新时间：YYYY-MM-DD HH:mm"，校验真实日历日期与数值区间 */
 export function parseUpdatedAt(line) {
-  const match = /^更新时间：\s*(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*$/.exec(line.trim());
+  if (typeof line !== 'string') return null;
+  const match = /^更新时间：\s*(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})\s*$/.exec(line.trim());
   if (!match) return null;
-  const date = new Date(`${match[1]}T${match[2]}:00+08:00`);
-  if (Number.isNaN(date.getTime())) return null;
-  return `${match[1]} ${match[2]}`;
+  const [, y, m, d, hh, mm] = match;
+  const year = Number(y);
+  const month = Number(m);
+  const day = Number(d);
+  const hour = Number(hh);
+  const minute = Number(mm);
+  if (year < 1970 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31
+      || hour > 23 || minute > 59) {
+    return null;
+  }
+  const date = new Date(Date.UTC(year, month - 1, day, hour, minute));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1
+      || date.getUTCDate() !== day) {
+    return null;
+  }
+  return `${y}-${m}-${d} ${hh}:${mm}`;
 }
 
 export function splitLines(text) {
