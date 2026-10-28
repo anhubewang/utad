@@ -14,8 +14,12 @@ import {
 import {
   CycleDetectedError,
   DuplicateDeclarationError,
+  EmptyInputError,
+  FieldTooLongError,
   InvalidInputError,
+  InvalidStateError,
   LayerViolationError,
+  ValueOutOfRangeError,
 } from '../common/errors.mjs';
 import { listCorpusFiles, listSourceFiles, readDocument, readTextFile } from '../common/fs-utils.mjs';
 import { parseDocument } from './document-parser.mjs';
