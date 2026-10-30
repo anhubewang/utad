@@ -4,9 +4,16 @@
  * 空输入、超长字段、越界数值与非法状态均返回带上下文的 ParseError/InvalidInputError。
  */
 
-import { MARKERS } from '../common/constants.mjs';
-import { InvalidInputError, ParseError } from '../common/errors.mjs';
+import { LIMITS, MARKERS } from '../common/constants.mjs';
 import {
+  EmptyInputError,
+  FieldTooLongError,
+  InvalidInputError,
+  InvalidStateError,
+  ParseError,
+} from '../common/errors.mjs';
+import {
+  assertTextWithinLimits,
   extractHost,
   extractSourceUrl,
   isSectionHeading,
