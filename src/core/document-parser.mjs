@@ -24,16 +24,20 @@ import {
   splitLines,
 } from '../common/text-utils.mjs';
 
-function parseColumnLine(line) {
+function parseColumnLine(line, lineNumber) {
   const text = line.trim();
   if (!text.startsWith(MARKERS.column)) return { column: null, topic: null };
   const rest = text.slice(MARKERS.column.length).trim();
   const topicIndex = rest.indexOf('主题：');
-  if (topicIndex === -1) return { column: rest, topic: null };
-  return {
-    column: rest.slice(0, topicIndex).trim(),
-    topic: rest.slice(topicIndex + '主题：'.length).trim(),
-  };
+  const column = topicIndex === -1 ? rest : rest.slice(0, topicIndex).trim();
+  const topic = topicIndex === -1 ? null : rest.slice(topicIndex + '主题：'.length).trim();
+  if (column.length > LIMITS.maxFieldLength) {
+    throw new FieldTooLongError('column', column.length, LIMITS.maxFieldLength, { lineNumber });
+  }
+  if (topic && topic.length > LIMITS.maxFieldLength) {
+    throw new FieldTooLongError('topic', topic.length, LIMITS.maxFieldLength, { lineNumber });
+  }
+  return { column: column || null, topic: topic || null };
 }
 
 /** 从 GitHub 链接中提取 owner/repo，非 GitHub 链接返回 null */
