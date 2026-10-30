@@ -125,6 +125,9 @@ export async function inventoryCorpus(root, options = {}) {
 }
 
 export function getLayerOf(relativePath) {
+  if (typeof relativePath !== 'string') {
+    throw new InvalidInputError('relativePath 必须为字符串', { relativePath });
+  }
   const normalized = relativePath.replace(/\\/g, '/');
   const match = /^src\/(entry|core|common)\/[^/]+$/.exec(normalized);
   return match ? match[1] : null;
@@ -132,6 +135,12 @@ export function getLayerOf(relativePath) {
 
 /** 提取 ESM import 语句中的相对模块路径 */
 export function extractImports(source) {
+  if (typeof source !== 'string') {
+    throw new InvalidInputError('source 必须为字符串', { type: typeof source });
+  }
+  if (source.length > LIMITS.maxDocumentBytes) {
+    throw new FieldTooLongError('source', source.length, LIMITS.maxDocumentBytes);
+  }
   const pattern = /(?:^|\n)\s*import\s+(?:[\s\S]*?\s+from\s+)?['"]([^'"]+)['"]/g;
   const imports = [];
   for (const match of source.matchAll(pattern)) {
