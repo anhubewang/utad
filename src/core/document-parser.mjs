@@ -68,8 +68,9 @@ export function parseDocument(text, fileName = '<memory>', options = {}) {
   }
   const strict = options.strict !== false;
   if (typeof text !== 'string') {
-    throw new ParseError(`文档内容必须为字符串：${fileName}`, { fileName });
+    throw new ParseError(`文档内容必须为字符串：${fileName}`, { fileName, type: typeof text });
   }
+  assertTextWithinLimits(text, 'text', { fileName });
 
   const normalized = normalizeLineEndings(text);
   const lines = splitLines(normalized);
