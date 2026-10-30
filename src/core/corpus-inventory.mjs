@@ -100,9 +100,10 @@ export async function inventoryCorpus(root, options = {}) {
     invalidSourceCount += doc.invalidSources.length;
   }
 
+  const maxTop = normalized.topN ?? LIMITS.maxReportCount;
   const topN = (map, n = 10) => [...map]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, n)
+    .slice(0, Math.min(n, maxTop))
     .map(([name, count]) => ({ name, count }));
 
   return {
