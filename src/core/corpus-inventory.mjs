@@ -152,6 +152,9 @@ export function extractImports(source) {
 
 /** 提取顶层导出声明名，用于检测重复声明 */
 export function extractExportNames(source) {
+  if (typeof source !== 'string') {
+    throw new InvalidInputError('source 必须为字符串', { type: typeof source });
+  }
   const names = new Set();
   const declarationPattern = /^export\s+(?:async\s+)?(?:function|class|const|let|var)\s+([A-Za-z_$][\w$]*)/gm;
   for (const match of source.matchAll(declarationPattern)) names.add(match[1]);
@@ -171,6 +174,12 @@ export function extractExportNames(source) {
  * @param {{ throwOnViolation?: boolean }} options 默认只收集诊断，不抛出
  */
 export async function analyzeSourceStructure(root, options = {}) {
+  if (typeof root !== 'string' || root.trim() === '') {
+    throw new EmptyInputError('root');
+  }
+  if (typeof options !== 'object' || options === null) {
+    throw new InvalidInputError('options 必须为对象');
+  }
   const files = await listSourceFiles(root);
   const sources = new Map();
   for (const file of files) {
