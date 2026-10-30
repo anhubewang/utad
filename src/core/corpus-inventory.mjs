@@ -49,11 +49,13 @@ export async function inventoryCorpus(root, options = {}) {
   }
   const normalized = validateInventoryOptions(options);
   const files = await listCorpusFiles(root);
-  const limit = options.limit;
-  if (limit !== undefined && (!Number.isInteger(limit) || limit < 0)) {
-    throw new InvalidInputError('limit 必须为非负整数', { limit });
+  if (normalized.limit === 0) {
+    throw new EmptyInputError('盘点范围（limit=0）', { root, corpusFileCount: files.length });
   }
-  const selected = limit === undefined ? files : files.slice(0, limit);
+  if (files.length > LIMITS.maxInventoryLimit) {
+    throw new FieldTooLongError('corpusFiles', files.length, LIMITS.maxInventoryLimit, { root });
+  }
+  const selected = normalized.limit === undefined ? files : files.slice(0, normalized.limit);
 
   const documents = [];
   const templateGroups = new Map();
@@ -67,7 +69,10 @@ export async function inventoryCorpus(root, options = {}) {
 
   for (const fileName of selected) {
     const text = await readDocument(root, fileName);
-    const doc = parseDocument(text, fileName, { strict: options.strict === true });
+    const doc = assertDocumentParsed(
+      parseDocument(text, fileName, { strict: normalized.strict }),
+      'inventoryCorpus',
+    );
     documents.push({
       fileName,
       title: doc.title,
