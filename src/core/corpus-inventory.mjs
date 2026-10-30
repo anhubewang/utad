@@ -22,13 +22,32 @@ import {
   ValueOutOfRangeError,
 } from '../common/errors.mjs';
 import { listCorpusFiles, listSourceFiles, readDocument, readTextFile } from '../common/fs-utils.mjs';
-import { parseDocument } from './document-parser.mjs';
+import { assertDocumentParsed, parseDocument } from './document-parser.mjs';
+
+/** 校验盘点选项：limit 越界、strict 类型与选项对象缺失均报错 */
+export function validateInventoryOptions(options = {}) {
+  if (typeof options !== 'object' || options === null || Array.isArray(options)) {
+    throw new InvalidInputError('options 必须为对象');
+  }
+  const { limit, strict, topN } = options;
+  if (limit !== undefined && (!Number.isInteger(limit) || limit < 0 || limit > LIMITS.maxInventoryLimit)) {
+    throw new ValueOutOfRangeError('limit', limit, 0, LIMITS.maxInventoryLimit);
+  }
+  if (strict !== undefined && typeof strict !== 'boolean') {
+    throw new InvalidInputError('strict 必须为布尔值', { strict });
+  }
+  if (topN !== undefined && (!Number.isInteger(topN) || topN < 1 || topN > LIMITS.maxReportCount)) {
+    throw new ValueOutOfRangeError('topN', topN, 1, LIMITS.maxReportCount);
+  }
+  return { limit, strict: strict === true, topN };
+}
 
 /** 盘点根目录语料文档 */
 export async function inventoryCorpus(root, options = {}) {
   if (typeof root !== 'string' || root.trim() === '') {
-    throw new InvalidInputError('root 必须为非空字符串');
+    throw new EmptyInputError('root');
   }
+  const normalized = validateInventoryOptions(options);
   const files = await listCorpusFiles(root);
   const limit = options.limit;
   if (limit !== undefined && (!Number.isInteger(limit) || limit < 0)) {
