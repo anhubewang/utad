@@ -262,6 +262,20 @@ export async function analyzeSourceStructure(root, options = {}) {
   return result;
 }
 
+/** 断言结构分析结果已就绪，避免对 undefined 结果构建报告 */
+export function assertStructureAnalyzed(structure, stage = 'analyzeSourceStructure') {
+  if (!structure || typeof structure !== 'object') {
+    throw new InvalidStateError(`${stage}: 缺少结构分析结果`, { stage });
+  }
+  if (!Array.isArray(structure.modules)
+      || !Array.isArray(structure.violations)
+      || !Array.isArray(structure.cycles)
+      || !Array.isArray(structure.duplicateDeclarations)) {
+    throw new InvalidStateError(`${stage}: 结构分析结果字段不完整`, { stage });
+  }
+  return structure;
+}
+
 /** 使用 DFS 检测有向图中的唯一简单环 */
 function findCycles(edges) {
   const state = new Map();

@@ -1,6 +1,7 @@
 /**
  * 核心流程：单篇语料文档解析。
  * 只依赖 src/common，不接触文件系统，便于纯函数测试。
+ * 空输入、超长字段、越界数值与非法状态均返回带上下文的 ParseError/InvalidInputError。
  */
 
 import { MARKERS } from '../common/constants.mjs';
