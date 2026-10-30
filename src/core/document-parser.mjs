@@ -40,10 +40,11 @@ function parseColumnLine(line, lineNumber) {
   return { column: column || null, topic: topic || null };
 }
 
-/** 从 GitHub 链接中提取 owner/repo，非 GitHub 链接返回 null */
+/** 从 GitHub 链接中提取 owner/repo，非法 URL 或非 GitHub 链接返回 null */
 export function extractRepo(url) {
-  if (!url) return null;
-  const match = /^https?:\/\/github\.com\/([^/]+)\/([^/]+)/i.exec(url);
+  if (typeof url !== 'string' || !url) return null;
+  if (url.length > LIMITS.maxFieldLength) return null;
+  const match = /^https?:\/\/github\.com\/([^/]+)\/([^/?#]+)/i.exec(url);
   if (!match) return null;
   return `${match[1]}/${match[2]}`;
 }
