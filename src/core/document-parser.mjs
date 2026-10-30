@@ -53,11 +53,18 @@ export function extractRepo(url) {
  * 解析单篇 Markdown 语料。
  * @param {string} text 文档全文
  * @param {string} fileName 文档文件名（用于诊断）
- * @param {{ strict?: boolean }} options strict=true 时结构异常直接抛 ParseError
+ * @param {{ strict?: boolean }} options strict=true 时结构异常直接抛 ParseError；
+ *        strict=false 时将异常记入 diagnostics，不吞掉字段/状态类错误。
  */
 export function parseDocument(text, fileName = '<memory>', options = {}) {
   if (typeof fileName !== 'string' || fileName.trim() === '') {
-    throw new InvalidInputError('fileName 必须为非空字符串');
+    throw new EmptyInputError('fileName');
+  }
+  if (fileName.length > LIMITS.maxFileNameLength) {
+    throw new FieldTooLongError('fileName', fileName.length, LIMITS.maxFileNameLength);
+  }
+  if (typeof options !== 'object' || options === null) {
+    throw new InvalidInputError('options 必须为对象');
   }
   const strict = options.strict !== false;
   if (typeof text !== 'string') {
