@@ -208,7 +208,10 @@ export function parseDocument(text, fileName = '<memory>', options = {}) {
 
   if (pendingTitle) {
     report('missing-source', `热点条目「${pendingTitle}」缺少来源链接`, pendingLine);
-    items.push({ title: pendingTitle, section: currentSection, sourceUrl: null, sourceHost: null, repo: null, lineNumber: pendingLine });
+    items.push({
+      title: pendingTitle, section: currentSection, sourceUrl: null,
+      sourceHost: null, repo: null, lineNumber: pendingLine,
+    });
   }
 
   const sourceHosts = [...new Set(items.map((item) => item.sourceHost).filter(Boolean))].sort();
@@ -245,6 +248,9 @@ function extractBlock(lines, heading) {
   for (let i = start + 1; i < lines.length; i += 1) {
     const trimmed = lines[i].trim();
     if (trimmed === MARKERS.body || trimmed === MARKERS.digest) break;
+    if (trimmed.length > LIMITS.maxLineLength) {
+      throw new FieldTooLongError('abstractLine', trimmed.length, LIMITS.maxLineLength);
+    }
     if (trimmed) paragraphs.push(trimmed);
   }
   return paragraphs.join('\n');
