@@ -24,10 +24,48 @@ function countList(items, fallback = '暂无') {
   return table(['名称', '数量'], items.map(({ name, count }) => [name, count]));
 }
 
+function assertInventoryResult(inventory, stage) {
+  if (!inventory || typeof inventory !== 'object') {
+    throw new MissingDependencyError(`${stage} 的 inventory 结果对象`, { stage });
+  }
+  if (!Array.isArray(inventory.documents)) {
+    throw new InvalidStateError(`${stage}: inventory.documents 必须为数组`, { stage });
+  }
+  if (inventory.documents.length > LIMITS.maxReportCount) {
+    throw new FieldTooLongError(
+      'inventory.documents',
+      inventory.documents.length,
+      LIMITS.maxReportCount,
+      { stage },
+    );
+  }
+  for (const [index, doc] of inventory.documents.entries()) {
+    if (!doc || typeof doc.fileName !== 'string' || typeof doc.templateHash !== 'string') {
+      throw new InvalidStateError(`${stage}: 文档记录缺少 fileName/templateHash`, {
+        stage,
+        index,
+      });
+    }
+  }
+  for (const field of ['templateHashes', 'updatedAtCounts', 'topSourceHosts', 'topRepos', 'sectionCounts']) {
+    if (!Array.isArray(inventory[field])) {
+      throw new InvalidStateError(`${stage}: inventory.${field} 必须为数组`, { stage, field });
+    }
+  }
+  return inventory;
+}
+
 /** 生成 docs/module-map.md 全文 */
 export function buildModuleMap(inventory, structure) {
-  if (!inventory || !structure) {
-    throw new InvalidInputError('buildModuleMap 需要 inventory 与 structure 两个结果对象');
+  assertInventoryResult(inventory, 'buildModuleMap');
+  assertStructureAnalyzed(structure, 'buildModuleMap');
+  if (structure.modules.length > LIMITS.maxReportCount) {
+    throw new FieldTooLongError('structure.modules', structure.modules.length, LIMITS.maxReportCount);
+  }
+  for (const [index, module] of structure.modules.entries()) {
+    if (!module || typeof module.file !== 'string' || !Array.isArray(module.imports)) {
+      throw new InvalidStateError('buildModuleMap: 模块记录缺少 file/imports', { index });
+    }
   }
 
   const layerRows = LAYER_ORDER.map((layer) => [
