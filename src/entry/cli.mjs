@@ -59,9 +59,12 @@ export function parseArgs(argv) {
       }
       options[arg.slice(2)] = true;
     } else if (arg === '--limit' || arg === '--out' || arg === '--root') {
+      if (!allowed.includes(arg)) {
+        throw new InvalidInputError(`命令 ${command} 不支持参数 ${arg}`, { command, arg });
+      }
       const value = args[++i];
-      if (value === undefined || value.startsWith('--')) {
-        throw new InvalidInputError(`${arg} 缺少参数值`);
+      if (value === undefined || value.startsWith('--') || value.trim() === '') {
+        throw new EmptyInputError(`${arg} 参数值`, { arg, command });
       }
       const key = arg.slice(2);
       if (key === 'limit') {
