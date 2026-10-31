@@ -69,15 +69,15 @@ export function parseArgs(argv) {
       const key = arg.slice(2);
       if (key === 'limit') {
         const parsed = Number(value);
-        if (!Number.isInteger(parsed) || parsed < 0) {
-          throw new InvalidInputError('--limit 必须为非负整数', { value });
+        if (!Number.isInteger(parsed) || parsed < 0 || parsed > LIMITS.maxInventoryLimit) {
+          throw new ValueOutOfRangeError('--limit', parsed, 0, LIMITS.maxInventoryLimit, { value });
         }
         options.limit = parsed;
       } else {
         options[key] = value;
       }
     } else {
-      throw new InvalidInputError(`无法识别的参数：${arg}`);
+      throw new InvalidInputError(`无法识别的参数：${arg}`, { command, arg });
     }
   }
   return { command, options };
