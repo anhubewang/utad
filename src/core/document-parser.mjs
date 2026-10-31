@@ -129,8 +129,20 @@ export function parseDocument(text, fileName = '<memory>', options = {}) {
     const lineNumber = digestIndex + 2 + i;
     const trimmed = line.trim();
     if (!trimmed) continue;
+    if (trimmed.length > LIMITS.maxLineLength) {
+      throw new FieldTooLongError('digestLine', trimmed.length, LIMITS.maxLineLength, {
+        fileName,
+        lineNumber,
+      });
+    }
 
     if (isSectionHeading(trimmed)) {
+      if (sections.length >= LIMITS.maxSectionCount) {
+        throw new FieldTooLongError('sections', sections.length + 1, LIMITS.maxSectionCount, {
+          fileName,
+          lineNumber,
+        });
+      }
       if (pendingTitle) {
         report('missing-source', `热点条目「${pendingTitle}」缺少来源链接`, pendingLine);
         items.push({ title: pendingTitle, section: currentSection, sourceUrl: null, sourceHost: null, repo: null, lineNumber: pendingLine });
