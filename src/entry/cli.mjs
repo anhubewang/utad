@@ -30,12 +30,16 @@ import { buildInventorySummary, buildModuleMap } from '../core/report-builder.mj
 const USAGE = `用法：node src/entry/cli.mjs <command> [options]
 
 命令：
-  inventory [--json] [--limit N] [--root PATH]   输出语料盘点摘要
-  map       [--out PATH] [--root PATH]           生成模块地图文档
-  check     [--root PATH]                         校验分层、循环引用与重复声明
+  inventory [--json] [--limit N] [--strict] [--root PATH]   输出语料盘点摘要
+  map       [--out PATH] [--strict] [--root PATH]           生成模块地图文档
+  check     [--root PATH]                                   校验分层、循环引用与重复声明
+  --help                                                   显示此帮助
 `;
 
 export function parseArgs(argv) {
+  if (!Array.isArray(argv)) {
+    throw new InvalidInputError('argv 必须为数组');
+  }
   const args = [...argv];
   const command = args.shift();
   if (!command || command === '--help' || command === '-h') {
