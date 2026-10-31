@@ -189,9 +189,18 @@ export function parseDocument(text, fileName = '<memory>', options = {}) {
       continue;
     }
 
+    if (trimmed.length > LIMITS.maxItemTitleLength) {
+      throw new FieldTooLongError('itemTitle', trimmed.length, LIMITS.maxItemTitleLength, {
+        fileName,
+        lineNumber,
+      });
+    }
     if (pendingTitle) {
       report('missing-source', `热点条目「${pendingTitle}」缺少来源链接`, pendingLine);
-      items.push({ title: pendingTitle, section: currentSection, sourceUrl: null, sourceHost: null, repo: null, lineNumber: pendingLine });
+      items.push({
+        title: pendingTitle, section: currentSection, sourceUrl: null,
+        sourceHost: null, repo: null, lineNumber: pendingLine,
+      });
     }
     pendingTitle = trimmed;
     pendingLine = lineNumber;
