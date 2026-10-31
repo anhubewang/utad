@@ -85,11 +85,14 @@ export function parseDocument(text, fileName = '<memory>', options = {}) {
 
   const title = lines.find((line) => line.trim() !== '')?.trim() ?? '';
   if (!title) report('missing-title', '缺少文档标题', 1);
+  if (title.length > LIMITS.maxTitleLength) {
+    throw new FieldTooLongError('title', title.length, LIMITS.maxTitleLength, { fileName });
+  }
 
-  const updatedAtLine = lines.find((line) => line.trim().startsWith(MARKERS.updatedAt));
-  const updatedAt = updatedAtLine ? parseUpdatedAt(updatedAtLine) : null;
-  if (updatedAtLine && !updatedAt) {
-    report('invalid-updated-at', '更新时间格式无效', lines.indexOf(updatedAtLine) + 1);
+  const updatedAtLineIndex = lines.findIndex((line) => line.trim().startsWith(MARKERS.updatedAt));
+  const updatedAt = updatedAtLineIndex === -1 ? null : parseUpdatedAt(lines[updatedAtLineIndex]);
+  if (updatedAtLineIndex !== -1 && !updatedAt) {
+    report('invalid-updated-at', '更新时间格式无效或数值越界', updatedAtLineIndex + 1);
   }
 
   const columnLine = lines.find((line) => line.trim().startsWith(MARKERS.column));
