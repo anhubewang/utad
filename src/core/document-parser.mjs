@@ -95,8 +95,10 @@ export function parseDocument(text, fileName = '<memory>', options = {}) {
     report('invalid-updated-at', '更新时间格式无效或数值越界', updatedAtLineIndex + 1);
   }
 
-  const columnLine = lines.find((line) => line.trim().startsWith(MARKERS.column));
-  const { column, topic } = columnLine ? parseColumnLine(columnLine) : { column: null, topic: null };
+  const columnLineIndex = lines.findIndex((line) => line.trim().startsWith(MARKERS.column));
+  const { column, topic } = columnLineIndex === -1
+    ? { column: null, topic: null }
+    : parseColumnLine(lines[columnLineIndex], columnLineIndex + 1);
 
   const digestIndex = lines.findIndex((line) => line.trim() === MARKERS.digest);
   if (digestIndex === -1) {
@@ -108,6 +110,9 @@ export function parseDocument(text, fileName = '<memory>', options = {}) {
   const body = extractParagraphs(headerLines, MARKERS.body);
   if (!abstract) report('missing-abstract', '缺少摘要内容', 1);
   if (body.length === 0) report('missing-body', '缺少正文内容', 1);
+  if (abstract.length > LIMITS.maxFieldLength * 8) {
+    throw new FieldTooLongError('abstract', abstract.length, LIMITS.maxFieldLength * 8, { fileName });
+  }
 
   const templateHash = sha256(`${abstract}\n${body.join('\n')}`);
 
