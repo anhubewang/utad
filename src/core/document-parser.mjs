@@ -145,7 +145,10 @@ export function parseDocument(text, fileName = '<memory>', options = {}) {
       }
       if (pendingTitle) {
         report('missing-source', `热点条目「${pendingTitle}」缺少来源链接`, pendingLine);
-        items.push({ title: pendingTitle, section: currentSection, sourceUrl: null, sourceHost: null, repo: null, lineNumber: pendingLine });
+        items.push({
+          title: pendingTitle, section: currentSection, sourceUrl: null,
+          sourceHost: null, repo: null, lineNumber: pendingLine,
+        });
         pendingTitle = null;
       }
       currentSection = trimmed;
@@ -170,6 +173,12 @@ export function parseDocument(text, fileName = '<memory>', options = {}) {
       };
       if (!item.title) {
         report('orphan-source', `来源链接缺少对应热点条目：${url}`, lineNumber);
+      }
+      if (items.length >= LIMITS.maxItemsPerDocument) {
+        throw new FieldTooLongError('items', items.length + 1, LIMITS.maxItemsPerDocument, {
+          fileName,
+          lineNumber,
+        });
       }
       items.push(item);
       if (currentSection) {
