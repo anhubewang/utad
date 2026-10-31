@@ -76,10 +76,10 @@ export function parseDocument(text, fileName = '<memory>', options = {}) {
   const lines = splitLines(normalized);
   const diagnostics = [];
 
-  const report = (code, message, lineNumber) => {
+  const report = (code, message, lineNumber, ErrorType = ParseError) => {
     diagnostics.push({ code, message, lineNumber });
     if (strict) {
-      throw new ParseError(`${fileName}:${lineNumber} ${message}`, { fileName, lineNumber, code });
+      throw new ErrorType(`${fileName}:${lineNumber} ${message}`, { fileName, lineNumber, code });
     }
   };
 
