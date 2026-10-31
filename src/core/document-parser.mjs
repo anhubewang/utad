@@ -263,7 +263,29 @@ function extractParagraphs(lines, heading) {
   for (let i = start + 1; i < lines.length; i += 1) {
     const trimmed = lines[i].trim();
     if (trimmed === MARKERS.digest) break;
+    if (trimmed.length > LIMITS.maxLineLength) {
+      throw new FieldTooLongError('bodyLine', trimmed.length, LIMITS.maxLineLength, {
+        lineNumber: i + 1,
+      });
+    }
     if (trimmed) paragraphs.push(trimmed);
   }
   return paragraphs;
+}
+
+/** 校验解析结果对象是否完整，供报告构建与批量流程检测非法状态 */
+export function assertDocumentParsed(doc, stage = 'parseDocument') {
+  if (!doc || typeof doc !== 'object') {
+    throw new InvalidStateError(`${stage}: 缺少解析结果对象`, { stage });
+  }
+  if (typeof doc.templateHash !== 'string' || !doc.templateHash) {
+    throw new InvalidStateError(`${stage}: 解析结果缺少 templateHash`, { stage, fileName: doc.fileName });
+  }
+  if (!Array.isArray(doc.items) || !Array.isArray(doc.sections)) {
+    throw new InvalidStateError(`${stage}: 解析结果缺少 items/sections 数组`, {
+      stage,
+      fileName: doc.fileName,
+    });
+  }
+  return doc;
 }
