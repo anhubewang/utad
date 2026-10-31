@@ -1,9 +1,15 @@
 /**
  * 核心流程：根据盘点与结构分析结果构建报告文档。
+ * 校验必需字段、数组形态与数量上限，缺失依赖时抛带上下文的错误。
  */
 
-import { LAYER_DESCRIPTIONS, LAYER_ORDER } from '../common/constants.mjs';
-import { InvalidInputError } from '../common/errors.mjs';
+import { LAYER_DESCRIPTIONS, LAYER_ORDER, LIMITS } from '../common/constants.mjs';
+import {
+  FieldTooLongError,
+  InvalidStateError,
+  MissingDependencyError,
+} from '../common/errors.mjs';
+import { assertStructureAnalyzed } from './corpus-inventory.mjs';
 
 function table(headers, rows) {
   const escape = (value) => String(value ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
