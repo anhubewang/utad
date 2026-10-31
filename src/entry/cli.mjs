@@ -49,11 +49,15 @@ export function parseArgs(argv) {
     throw new UnknownCommandError(command);
   }
 
+  const allowed = COMMAND_OPTIONS[command];
   const options = {};
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
-    if (arg === '--json') {
-      options.json = true;
+    if (arg === '--json' || arg === '--strict') {
+      if (!allowed.includes(arg)) {
+        throw new InvalidInputError(`命令 ${command} 不支持参数 ${arg}`, { command, arg });
+      }
+      options[arg.slice(2)] = true;
     } else if (arg === '--limit' || arg === '--out' || arg === '--root') {
       const value = args[++i];
       if (value === undefined || value.startsWith('--')) {
