@@ -5,10 +5,26 @@
 
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { EXIT_CODES, MODULE_MAP_PATH } from '../common/constants.mjs';
-import { InvalidInputError, toErrorPayload, UnknownCommandError } from '../common/errors.mjs';
+import {
+  COMMAND_OPTIONS,
+  EXIT_CODES,
+  LIMITS,
+  MODULE_MAP_PATH,
+} from '../common/constants.mjs';
+import {
+  EmptyInputError,
+  InvalidInputError,
+  toErrorPayload,
+  UnknownCommandError,
+  ValueOutOfRangeError,
+} from '../common/errors.mjs';
 import { getDefaultRoot, writeTextFile } from '../common/fs-utils.mjs';
-import { analyzeSourceStructure, inventoryCorpus } from '../core/corpus-inventory.mjs';
+import {
+  analyzeSourceStructure,
+  assertStructureAnalyzed,
+  inventoryCorpus,
+  validateInventoryOptions,
+} from '../core/corpus-inventory.mjs';
 import { buildInventorySummary, buildModuleMap } from '../core/report-builder.mjs';
 
 const USAGE = `用法：node src/entry/cli.mjs <command> [options]
