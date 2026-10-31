@@ -1,6 +1,6 @@
 /**
  * 命令行入口：inventory / map / check。
- * 仅依赖 src/core 与 src/common，参数与异常在此统一处理。
+ * 仅依赖 src/core 与 src/common，参数与异常在此统一处理，输出错误码与恢复策略。
  */
 
 import path from 'node:path';

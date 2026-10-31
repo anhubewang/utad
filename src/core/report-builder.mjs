@@ -152,7 +152,7 @@ export function buildModuleMap(inventory, structure) {
 }
 
 export function buildInventorySummary(inventory) {
-  if (!inventory) throw new InvalidInputError('buildInventorySummary 需要 inventory 结果对象');
+  assertInventoryResult(inventory, 'buildInventorySummary');
   return {
     corpusFileCount: inventory.corpusFileCount,
     analyzedFileCount: inventory.analyzedFileCount,
