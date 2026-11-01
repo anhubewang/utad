@@ -98,7 +98,7 @@ export async function run(argv = process.argv.slice(2), io = {}) {
     }
 
     if (command === 'check') {
-      const structure = await analyzeSourceStructure(root);
+      const structure = assertStructureAnalyzed(await analyzeSourceStructure(root), 'check');
       if (structure.ok) {
         out(`结构校验通过：${structure.moduleCount} 个模块，0 违规，0 循环引用，0 重复声明`);
         return EXIT_CODES.ok;
@@ -109,7 +109,11 @@ export async function run(argv = process.argv.slice(2), io = {}) {
       return EXIT_CODES.runtime;
     }
 
-    const inventory = await inventoryCorpus(root, { limit: options.limit });
+    const inventoryOptions = validateInventoryOptions({
+      limit: options.limit,
+      strict: options.strict === true,
+    });
+    const inventory = await inventoryCorpus(root, inventoryOptions);
     if (command === 'inventory') {
       out(JSON.stringify(options.json ? inventory : buildInventorySummary(inventory), null, 2));
       return EXIT_CODES.ok;
