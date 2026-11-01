@@ -22,6 +22,16 @@ export const LAYER_ALLOWED_DEPS = Object.freeze({
   common: Object.freeze([]),
 });
 
+/** 依赖注入令牌：服务层以令牌解耦具体实现，便于测试替换外部调用 */
+export const SERVICE_TOKENS = Object.freeze({
+  filesystem: 'filesystem',
+  corpusLoader: 'corpusLoader',
+  documentReader: 'documentReader',
+  reportWriter: 'reportWriter',
+  inventoryOptions: 'inventoryOptions',
+  structureOptions: 'structureOptions',
+});
+
 export const SOURCE_ROOT = 'src';
 export const DOCS_DIR = 'docs';
 export const TEST_DIR = 'test';
