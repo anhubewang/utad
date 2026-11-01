@@ -8,7 +8,8 @@ export const PROJECT_ROOT = 'utad';
 export const LAYER_ORDER = Object.freeze(['entry', 'services', 'core', 'common']);
 
 export const LAYER_DESCRIPTIONS = Object.freeze({
-  entry: '命令行与程序入口，负责参数校验与流程编排',
+  entry: '命令行与程序入口，负责参数校验与结果呈现',
+  services: '服务层：复用流程编排、依赖注入与外部调用适配',
   core: '核心流程：文档解析、语料盘点、报告生成与结构分析',
   common: '通用工具：常量、错误类型、文件与文本处理',
 });
