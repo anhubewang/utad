@@ -16,7 +16,8 @@ export const LAYER_DESCRIPTIONS = Object.freeze({
 
 /** 每一层允许依赖的层（同层依赖始终允许） */
 export const LAYER_ALLOWED_DEPS = Object.freeze({
-  entry: Object.freeze(['core', 'common']),
+  entry: Object.freeze(['services', 'core', 'common']),
+  services: Object.freeze(['core', 'common']),
   core: Object.freeze(['common']),
   common: Object.freeze([]),
 });
