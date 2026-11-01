@@ -5,7 +5,7 @@
 
 export const PROJECT_ROOT = 'utad';
 
-export const LAYER_ORDER = Object.freeze(['entry', 'core', 'common']);
+export const LAYER_ORDER = Object.freeze(['entry', 'services', 'core', 'common']);
 
 export const LAYER_DESCRIPTIONS = Object.freeze({
   entry: '命令行与程序入口，负责参数校验与流程编排',
