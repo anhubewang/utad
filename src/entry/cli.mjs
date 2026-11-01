@@ -119,7 +119,7 @@ export async function run(argv = process.argv.slice(2), io = {}) {
       return EXIT_CODES.ok;
     }
 
-    const structure = await analyzeSourceStructure(root);
+    const structure = assertStructureAnalyzed(await analyzeSourceStructure(root), 'map');
     const target = options.out ?? MODULE_MAP_PATH;
     const content = buildModuleMap(inventory, structure);
     await writeTextFile(root, target, content);
@@ -127,7 +127,10 @@ export async function run(argv = process.argv.slice(2), io = {}) {
     return EXIT_CODES.ok;
   } catch (error) {
     err(JSON.stringify(toErrorPayload(error), null, 2));
-    return error?.name === 'UnknownCommandError' || error?.name === 'InvalidInputError'
+    return error?.name === 'UnknownCommandError'
+      || error?.name === 'InvalidInputError'
+      || error?.name === 'EmptyInputError'
+      || error?.name === 'ValueOutOfRangeError'
       ? EXIT_CODES.usage
       : EXIT_CODES.runtime;
   }
