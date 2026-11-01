@@ -21,3 +21,10 @@ function assertToken(token) {
     throw new FieldTooLongError('token', token.length, LIMITS.maxFieldLength);
   }
 }
+
+/**
+ * 创建轻量 DI 容器。
+ * - register(token, valueOrFactory, options): 支持常量与工厂函数；默认单例，可设 transient。
+ * - resolve(token): 缺失依赖抛 MissingDependencyError；循环解析抛 CycleDetectedError。
+ * - createScope(parent?): 派生子容器，支持覆盖单个依赖且不污染父容器。
+ */
