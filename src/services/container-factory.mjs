@@ -13,3 +13,9 @@ import {
   createFilesystemAdapter,
   createReportWriterAdapter,
 } from './external-adapters.mjs';
+
+/**
+ * 创建默认容器；overrides 可按令牌覆盖任意依赖（无需设置 override 标志）。
+ * @param {object} [overrides] 令牌到值的映射，例如 { [SERVICE_TOKENS.reportWriter]: fn }
+ * @param {object} [options] { root?: string }
+ */
