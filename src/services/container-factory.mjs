@@ -19,3 +19,39 @@ import {
  * @param {object} [overrides] 令牌到值的映射，例如 { [SERVICE_TOKENS.reportWriter]: fn }
  * @param {object} [options] { root?: string }
  */
+export function createServiceContainer(overrides = {}, options = {}) {
+  if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
+    throw new InvalidInputError('overrides 必须为对象');
+  }
+  if (!options || typeof options !== 'object' || Array.isArray(options)) {
+    throw new InvalidInputError('options 必须为对象');
+  }
+
+  const container = createContainer();
+  container.register(SERVICE_TOKENS.filesystem, createFilesystemAdapter);
+  container.register(SERVICE_TOKENS.corpusLoader, (c) => {
+    const fs = c.resolve(SERVICE_TOKENS.filesystem);
+    return {
+      listCorpusFiles: (root) => fs.listCorpusFiles(root),
+      listSourceFiles: (root) => fs.listSourceFiles(root),
+      readTextFile: (root, rel) => fs.readTextFile(root, rel),
+    };
+  });
+  container.register(SERVICE_TOKENS.documentReader, (c) => (
+    createDocumentReaderAdapter(c.resolve(SERVICE_TOKENS.filesystem))
+  ));
+  container.register(SERVICE_TOKENS.reportWriter, (c) => (
+    createReportWriterAdapter(c.resolve(SERVICE_TOKENS.filesystem))
+  ));
+  container.register(SERVICE_TOKENS.inventoryOptions, {});
+  container.register(SERVICE_TOKENS.structureOptions, {});
+  container.register('defaultRoot', options.root ?? getDefaultRoot());
+
+  for (const [token, value] of Object.entries(overrides)) {
+    if (token === SERVICE_TOKENS.filesystem && typeof value === 'object') {
+      assertFilesystemAdapter(value);
+    }
+    container.register(token, value, { override: true });
+  }
+  return container;
+}
