@@ -12,3 +12,17 @@ import {
 } from '../common/fs-utils.mjs';
 import { assertDocumentParsed, parseDocument } from '../core/document-parser.mjs';
 import { InvalidInputError } from '../common/errors.mjs';
+
+/**
+ * 创建基于 node:fs/promises 的默认文件系统适配器。
+ * 契约：{ listCorpusFiles, listSourceFiles, readTextFile, readDocument, writeTextFile }
+ */
+export function createFilesystemAdapter() {
+  return {
+    listCorpusFiles,
+    listSourceFiles,
+    readTextFile,
+    readDocument,
+    writeTextFile,
+  };
+}
