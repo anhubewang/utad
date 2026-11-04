@@ -40,3 +40,9 @@ export function assertFilesystemAdapter(adapter, label = 'filesystemAdapter') {
   }
   return adapter;
 }
+
+/**
+ * 创建语料文档读取器适配器：统一“读取 + 解析 + 结果断言”的重复流程。
+ * @param {{ readDocument: Function }} fsAdapter 文件系统适配器
+ * @returns {(root: string, fileName: string, options?: object) => Promise<object>}
+ */
