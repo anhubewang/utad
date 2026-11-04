@@ -141,3 +141,11 @@ export function resolveCorpusInventoryService(container) {
     options: container.resolve(SERVICE_TOKENS.inventoryOptions),
   });
 }
+
+/** 兼容入口：使用默认依赖执行盘点，便于迁移期直接替换调用 */
+export async function runCorpusInventory(root, options = {}, container = null) {
+  const service = container
+    ? resolveCorpusInventoryService(container)
+    : createCorpusInventoryService();
+  return service.inventory(root, options);
+}
