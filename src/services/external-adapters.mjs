@@ -46,3 +46,18 @@ export function assertFilesystemAdapter(adapter, label = 'filesystemAdapter') {
  * @param {{ readDocument: Function }} fsAdapter 文件系统适配器
  * @returns {(root: string, fileName: string, options?: object) => Promise<object>}
  */
+export function createDocumentReaderAdapter(fsAdapter = createFilesystemAdapter()) {
+  assertFilesystemAdapter(fsAdapter);
+  return async function readParsedDocument(root, fileName, options = {}) {
+    const text = await fsAdapter.readDocument(root, fileName);
+    return assertDocumentParsed(parseDocument(text, fileName, options), 'readParsedDocument');
+  };
+}
+
+/** 创建报告写入适配器，统一写入接口与返回路径语义 */
+export function createReportWriterAdapter(fsAdapter = createFilesystemAdapter()) {
+  assertFilesystemAdapter(fsAdapter);
+  return function writeReport(root, target, content) {
+    return fsAdapter.writeTextFile(root, target, content);
+  };
+}
