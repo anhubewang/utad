@@ -129,3 +129,15 @@ export function createCorpusInventoryService(deps = {}) {
     },
   };
 }
+
+/** 从 DI 容器解析盘点服务，避免调用方手工拼装依赖 */
+export function resolveCorpusInventoryService(container) {
+  if (!container || typeof container.resolve !== 'function') {
+    throw new InvalidInputError('container 必须提供 resolve 方法');
+  }
+  return createCorpusInventoryService({
+    corpusLoader: container.resolve(SERVICE_TOKENS.corpusLoader),
+    documentReader: container.resolve(SERVICE_TOKENS.documentReader),
+    options: container.resolve(SERVICE_TOKENS.inventoryOptions),
+  });
+}
