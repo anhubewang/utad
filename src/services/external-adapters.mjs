@@ -26,3 +26,17 @@ export function createFilesystemAdapter() {
     writeTextFile,
   };
 }
+
+/** 校验自定义适配器是否满足服务层所需的最小契约 */
+export function assertFilesystemAdapter(adapter, label = 'filesystemAdapter') {
+  if (!adapter || typeof adapter !== 'object') {
+    throw new InvalidInputError(`${label} 必须为对象`, { label });
+  }
+  const required = ['listCorpusFiles', 'listSourceFiles', 'readTextFile', 'readDocument', 'writeTextFile'];
+  for (const method of required) {
+    if (typeof adapter[method] !== 'function') {
+      throw new InvalidInputError(`${label} 缺少方法 ${method}`, { label, method });
+    }
+  }
+  return adapter;
+}
