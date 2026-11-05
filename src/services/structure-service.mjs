@@ -50,3 +50,11 @@ export function resolveSourceStructureService(container) {
     options: container.resolve(SERVICE_TOKENS.structureOptions),
   });
 }
+
+/** 兼容入口：保留与 core.analyzeSourceStructure 一致的参数形态 */
+export async function runSourceStructureAnalysis(root, options = {}, container = null) {
+  const service = container
+    ? resolveSourceStructureService(container)
+    : createSourceStructureService();
+  return service.analyze(root, options);
+}
