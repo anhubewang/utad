@@ -39,3 +39,14 @@ export function createSourceStructureService(deps = {}) {
     },
   };
 }
+
+/** 从 DI 容器解析结构分析服务 */
+export function resolveSourceStructureService(container) {
+  if (!container || typeof container.resolve !== 'function') {
+    throw new InvalidInputError('container 必须提供 resolve 方法');
+  }
+  return createSourceStructureService({
+    corpusLoader: container.resolve(SERVICE_TOKENS.corpusLoader),
+    options: container.resolve(SERVICE_TOKENS.structureOptions),
+  });
+}
