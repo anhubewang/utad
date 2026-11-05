@@ -10,3 +10,32 @@ import {
   assertStructureAnalyzed,
 } from '../core/corpus-inventory.mjs';
 import { createFilesystemAdapter } from './external-adapters.mjs';
+
+/** 创建结构分析服务 */
+export function createSourceStructureService(deps = {}) {
+  if (!deps || typeof deps !== 'object') {
+    throw new InvalidInputError('deps 必须为对象');
+  }
+  const fs = deps.corpusLoader ?? createFilesystemAdapter();
+  const analyze = deps.analyze ?? analyzeSourceStructure;
+  if (typeof fs.listSourceFiles !== 'function' || typeof fs.readTextFile !== 'function') {
+    throw new MissingDependencyError('结构分析服务需要 listSourceFiles 与 readTextFile', {
+      service: 'createSourceStructureService',
+    });
+  }
+
+  return {
+    /**
+     * @param {string} root 项目根目录
+     * @param {object} [options] { throwOnViolation?: boolean }
+     */
+    async analyze(root, options = {}) {
+      const files = await fs.listSourceFiles(root);
+      const sources = new Map();
+      for (const file of files) {
+        sources.set(file, await fs.readTextFile(root, file));
+      }
+      return assertStructureAnalyzed(await analyze(root, { ...options, sources }), 'structureService');
+    },
+  };
+}
