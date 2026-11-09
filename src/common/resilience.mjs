@@ -55,3 +55,67 @@ function redactString(text) {
     .replace(/\b(api[_-]?key|token|secret|password|passwd)\s*[:=]\s*[^\s&;"']+/gi, `$1=${REDACTED}`)
     .replace(/\b(ghp|gho|ghu|ghs|ghr|sk-[A-Za-z0-9])[A-Za-z0-9._-]{8,}\b/g, REDACTED);
 }
+
+function assertPositiveInt(value, label, min, max) {
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new ValueOutOfRangeError(label, value, min, max);
+  }
+}
+
+function assertOperation(operation) {
+  if (typeof operation !== 'string' || operation.trim() === '') {
+    throw new InvalidInputError('operation 必须为非空字符串');
+  }
+  if (operation.length > LIMITS.maxFieldLength) {
+    throw new InvalidInputError('operation 过长', { length: operation.length });
+  }
+}
+
+function assertSignal(signal) {
+  if (signal !== undefined && !(signal instanceof AbortSignal)) {
+    throw new InvalidInputError('signal 必须为 AbortSignal');
+  }
+}
+
+function abortError(signal) {
+  return signal?.reason instanceof Error
+    ? signal.reason
+    : new OperationTimeoutError('aborted', 0, { reason: String(signal?.reason ?? 'aborted') });
+}
+
+/** 在 timeoutMs 内执行任务；超时或外部 signal 中止时抛 OperationTimeoutError */
+export async function withTimeout(operation, task, options = {}) {
+  assertOperation(operation);
+  if (typeof task !== 'function') throw new InvalidInputError('task 必须为函数');
+  const timeoutMs = options.timeoutMs ?? GOVERNANCE_LIMITS.defaultTimeoutMs;
+  assertPositiveInt(timeoutMs, 'timeoutMs', 1, GOVERNANCE_LIMITS.maxTimeoutMs);
+  assertSignal(options.signal);
+
+  const controller = new AbortController();
+  const onExternalAbort = () => controller.abort(options.signal.reason);
+  if (options.signal) {
+    if (options.signal.aborted) throw abortError(options.signal);
+    options.signal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+  let timer;
+  try {
+    return await Promise.race([
+      Promise.resolve().then(() => task({ signal: controller.signal })),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          controller.abort(new OperationTimeoutError(operation, timeoutMs));
+          reject(new OperationTimeoutError(operation, timeoutMs));
+        }, timeoutMs);
+      }),
+    ]);
+  } catch (error) {
+    if (options.signal?.aborted) throw abortError(options.signal);
+    if (controller.signal.aborted && error?.code !== 'OPERATION_TIMEOUT') {
+      throw new OperationTimeoutError(operation, timeoutMs, { cause: redactSensitive(error?.message ?? String(error)) });
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', onExternalAbort);
+  }
+}
