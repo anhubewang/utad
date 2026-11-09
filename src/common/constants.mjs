@@ -7,6 +7,21 @@ export const PROJECT_ROOT = 'utad';
 
 export const LAYER_ORDER = Object.freeze(['entry', 'services', 'core', 'common']);
 
+/** 异常路径与资源治理边界：超时、重试、并发、幂等与清理上限 */
+export const GOVERNANCE_LIMITS = Object.freeze({
+  defaultTimeoutMs: 15000,
+  maxTimeoutMs: 120000,
+  defaultMaxRetries: 2,
+  maxRetries: 5,
+  defaultConcurrency: 4,
+  maxConcurrency: 16,
+  retryBaseDelayMs: 20,
+  retryMaxDelayMs: 1000,
+  maxCleanupHooks: 128,
+  maxIdempotencyEntries: 1024,
+  maxPartialFailures: 1000,
+});
+
 export const LAYER_DESCRIPTIONS = Object.freeze({
   entry: '命令行与程序入口，负责参数校验与结果呈现',
   services: '服务层：复用流程编排、依赖注入与外部调用适配',
