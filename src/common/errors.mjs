@@ -120,6 +120,53 @@ export class ParseError extends UtadError {
   }
 }
 
+export class OperationTimeoutError extends UtadError {
+  constructor(operation, timeoutMs, context = {}) {
+    super(ERROR_CODES.operationTimeout, `操作超时：${operation}（${timeoutMs} ms）`, {
+      operation,
+      timeoutMs,
+      ...context,
+    });
+  }
+}
+
+export class RetryExhaustedError extends UtadError {
+  constructor(operation, attempts, cause, context = {}) {
+    super(ERROR_CODES.retryExhausted, `重试已达上限：${operation}（${attempts} 次尝试）`, {
+      operation,
+      attempts,
+      cause: toErrorPayload(cause),
+      ...context,
+    });
+  }
+}
+
+export class ConflictError extends UtadError {
+  constructor(message, detail = null) {
+    super(ERROR_CODES.conflict, message, detail);
+  }
+}
+
+export class PartialFailureError extends UtadError {
+  constructor(operation, succeeded, errors, context = {}) {
+    super(
+      ERROR_CODES.partialFailure,
+      `部分失败：${operation}（成功 ${succeeded} 项，失败 ${errors.length} 项）`,
+      { operation, succeeded, errors: errors.map(toErrorPayload), ...context },
+    );
+  }
+}
+
+export class CleanupFailedError extends UtadError {
+  constructor(operation, errors, context = {}) {
+    super(ERROR_CODES.cleanupFailed, `清理失败：${operation}（${errors.length} 个钩子异常）`, {
+      operation,
+      errors: errors.map(toErrorPayload),
+      ...context,
+    });
+  }
+}
+
 export class LayerViolationError extends UtadError {
   constructor(message, detail = null) {
     super(ERROR_CODES.layerViolation, message, detail);
