@@ -165,3 +165,75 @@ export function isTransientError(error) {
   if (['OPERATION_TIMEOUT', 'RETRY_EXHAUSTED'].includes(error?.code)) return true;
   return ['ETIMEDOUT', 'EAGAIN', 'ECONNRESET', 'EPIPE', 'EBUSY'].includes(error?.code);
 }
+
+/**
+ * 幂等保护：相同键并发调用复用同一个在途 Promise；完成后缓存结果/失败，
+ * 避免部分失败后重复执行造成状态不一致。带 TTL 与容量上限防止内存无限增长。
+ */
+export function createIdempotencyGuard(options = {}) {
+  const ttlMs = options.ttlMs ?? 60000;
+  assertPositiveInt(ttlMs, 'ttlMs', 1, GOVERNANCE_LIMITS.maxTimeoutMs);
+  const maxEntries = options.maxEntries ?? GOVERNANCE_LIMITS.maxIdempotencyEntries;
+  assertPositiveInt(maxEntries, 'maxEntries', 1, GOVERNANCE_LIMITS.maxIdempotencyEntries);
+  const now = options.now ?? (() => Date.now());
+  if (typeof now !== 'function') throw new InvalidInputError('now 必须为函数');
+
+  const entries = new Map();
+
+  function prune() {
+    const current = now();
+    for (const [key, entry] of entries) {
+      if (!entry.inFlight && current >= entry.expiresAt) entries.delete(key);
+    }
+    while (entries.size > maxEntries) {
+      const oldest = entries.keys().next().value;
+      entries.delete(oldest);
+    }
+  }
+
+  return {
+    /** 相同键携带不同参数时拒绝，避免静默复用错误结果 */
+    async run(key, fingerprint, task) {
+      if (typeof key !== 'string' || key.trim() === '') throw new InvalidInputError('幂等键不能为空');
+      if (key.length > LIMITS.maxFieldLength) throw new InvalidInputError('幂等键过长');
+      if (typeof task !== 'function') throw new InvalidInputError('task 必须为函数');
+      const fp = typeof fingerprint === 'string' ? fingerprint : JSON.stringify(fingerprint ?? null);
+      prune();
+      const existing = entries.get(key);
+      if (existing) {
+        if (existing.inFlight) throw new ConflictError(`幂等键正在执行：${key}`, { key });
+        if (existing.fingerprint !== fp) {
+          throw new ConflictError(`幂等键参数冲突：${key}`, { key });
+        }
+        if (now() < existing.expiresAt) {
+          if (existing.error) throw existing.error;
+          return existing.value;
+        }
+        entries.delete(key);
+      }
+      const entry = { inFlight: true, fingerprint: fp, expiresAt: 0, value: undefined, error: null };
+      entries.set(key, entry);
+      try {
+        entry.value = await task();
+        entry.error = null;
+        return entry.value;
+      } catch (error) {
+        entry.error = error;
+        throw error;
+      } finally {
+        entry.inFlight = false;
+        entry.expiresAt = now() + ttlMs;
+        prune();
+      }
+    },
+
+    size() {
+      prune();
+      return entries.size;
+    },
+
+    clear() {
+      entries.clear();
+    },
+  };
+}
