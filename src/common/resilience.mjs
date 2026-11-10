@@ -237,3 +237,43 @@ export function createIdempotencyGuard(options = {}) {
     },
   };
 }
+
+/** 清理钩子注册表：按 LIFO 执行全部钩子，单个钩子失败不阻断其余钩子 */
+export function createCleanupRegistry(options = {}) {
+  const maxHooks = options.maxHooks ?? GOVERNANCE_LIMITS.maxCleanupHooks;
+  assertPositiveInt(maxHooks, 'maxHooks', 1, GOVERNANCE_LIMITS.maxCleanupHooks);
+  const hooks = [];
+  let closed = false;
+
+  return {
+    add(name, hook) {
+      if (typeof name !== 'string' || name.trim() === '') throw new InvalidInputError('钩子名称不能为空');
+      if (typeof hook !== 'function') throw new InvalidInputError(`清理钩子必须为函数：${name}`);
+      if (closed || hooks.length >= maxHooks) {
+        throw new InvalidStateError(`无法注册清理钩子：${name}`, { name, closed, maxHooks });
+      }
+      hooks.push({ name, hook });
+      return this;
+    },
+
+    /** 逆序执行所有钩子；聚合失败并以 CleanupFailedError 抛出（脱敏后） */
+    async cleanup(operation = 'resource') {
+      assertOperation(operation);
+      const failures = [];
+      while (hooks.length > 0) {
+        const { name, hook } = hooks.pop();
+        try {
+          await hook();
+        } catch (error) {
+          failures.push({ hook: name, error: redactSensitive(error?.message ?? String(error)) });
+        }
+      }
+      closed = true;
+      if (failures.length > 0) throw new CleanupFailedError(operation, failures);
+    },
+
+    size() {
+      return hooks.length;
+    },
+  };
+}
