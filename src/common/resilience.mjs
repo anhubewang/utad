@@ -119,3 +119,49 @@ export async function withTimeout(operation, task, options = {}) {
     options.signal?.removeEventListener('abort', onExternalAbort);
   }
 }
+
+/** 仅对可恢复的瞬态错误重试；上限到达后抛 RetryExhaustedError，错误详情脱敏 */
+export async function runWithRetry(operation, task, options = {}) {
+  assertOperation(operation);
+  if (typeof task !== 'function') throw new InvalidInputError('task 必须为函数');
+  const maxRetries = options.maxRetries ?? GOVERNANCE_LIMITS.defaultMaxRetries;
+  assertPositiveInt(maxRetries, 'maxRetries', 0, GOVERNANCE_LIMITS.maxRetries);
+  assertSignal(options.signal);
+  const timeoutMs = options.timeoutMs ?? GOVERNANCE_LIMITS.defaultTimeoutMs;
+  assertPositiveInt(timeoutMs, 'timeoutMs', 1, GOVERNANCE_LIMITS.maxTimeoutMs);
+  const shouldRetry = options.shouldRetry ?? isTransientError;
+  if (typeof shouldRetry !== 'function') throw new InvalidInputError('shouldRetry 必须为函数');
+  const sleep = options.sleep ?? defaultSleep;
+  if (typeof sleep !== 'function') throw new InvalidInputError('sleep 必须为函数');
+
+  const attempts = maxRetries + 1;
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    if (options.signal?.aborted) throw abortError(options.signal);
+    try {
+      return await withTimeout(operation, (ctx) => task({ ...ctx, attempt }), {
+        timeoutMs,
+        signal: options.signal,
+      });
+    } catch (error) {
+      lastError = error;
+      if (attempt === attempts || !shouldRetry(error, attempt)) break;
+      const delay = Math.min(
+        GOVERNANCE_LIMITS.retryBaseDelayMs * 2 ** (attempt - 1),
+        GOVERNANCE_LIMITS.retryMaxDelayMs,
+      );
+      await sleep(delay, attempt);
+    }
+  }
+  throw new RetryExhaustedError(operation, attempts, redactSensitive(lastError));
+}
+
+function defaultSleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** 默认瞬态错误判定：超时、重试耗尽与常见 I/O 临时故障 */
+export function isTransientError(error) {
+  if (['OPERATION_TIMEOUT', 'RETRY_EXHAUSTED'].includes(error?.code)) return true;
+  return ['ETIMEDOUT', 'EAGAIN', 'ECONNRESET', 'EPIPE', 'EBUSY'].includes(error?.code);
+}
