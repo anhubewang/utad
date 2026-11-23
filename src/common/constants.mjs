@@ -52,7 +52,7 @@ export const SERVICE_TOKENS = Object.freeze({
 
 export const SOURCE_ROOT = 'src';
 export const DOCS_DIR = 'docs';
-export const TEST_DIR = 'test';
+export const TEST_DIR = 'tests';
 export const MODULE_MAP_PATH = 'docs/module-map.md';
 
 export const CORPUS_FILE_PATTERN = /^[a-z]{5}-\d{5}\.md$/;
