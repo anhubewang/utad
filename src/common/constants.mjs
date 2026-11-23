@@ -37,6 +37,9 @@ export const LAYER_ALLOWED_DEPS = Object.freeze({
   common: Object.freeze([]),
 });
 
+/** 分层校验与目录列举使用的源码目录白名单 */
+export const SOURCE_LAYERS = Object.freeze(['entry', 'services', 'core', 'common']);
+
 /** 依赖注入令牌：服务层以令牌解耦具体实现，便于测试替换外部调用 */
 export const SERVICE_TOKENS = Object.freeze({
   filesystem: 'filesystem',
