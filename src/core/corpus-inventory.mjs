@@ -10,6 +10,7 @@ import {
   LAYER_ORDER,
   LIMITS,
   SOURCE_FILE_PATTERN,
+  SOURCE_LAYERS,
 } from '../common/constants.mjs';
 import {
   CycleDetectedError,
