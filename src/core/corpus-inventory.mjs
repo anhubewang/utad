@@ -186,8 +186,18 @@ export async function analyzeSourceStructure(root, options = {}) {
   }
   const files = await listSourceFiles(root);
   const sources = new Map();
-  for (const file of files) {
-    sources.set(file, await readTextFile(root, file));
+  if (options.sources instanceof Map) {
+    for (const file of files) {
+      const source = options.sources.get(file);
+      if (typeof source !== 'string') {
+        throw new InvalidStateError(`注入的源码内容缺失或非法：${file}`, { file });
+      }
+      sources.set(file, source);
+    }
+  } else {
+    for (const file of files) {
+      sources.set(file, await readTextFile(root, file));
+    }
   }
 
   const edges = new Map();
