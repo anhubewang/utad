@@ -178,7 +178,7 @@ export async function analyzeSourceStructure(root, options = {}) {
   if (typeof root !== 'string' || root.trim() === '') {
     throw new EmptyInputError('root');
   }
-  if (typeof options !== 'object' || options === null) {
+  if (typeof options !== 'object' || options === null || Array.isArray(options)) {
     throw new InvalidInputError('options 必须为对象');
   }
   const files = await listSourceFiles(root);
