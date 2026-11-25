@@ -181,6 +181,9 @@ export async function analyzeSourceStructure(root, options = {}) {
   if (typeof options !== 'object' || options === null || Array.isArray(options)) {
     throw new InvalidInputError('options 必须为对象');
   }
+  if (options.throwOnViolation !== undefined && typeof options.throwOnViolation !== 'boolean') {
+    throw new InvalidInputError('throwOnViolation 必须为布尔值', { throwOnViolation: options.throwOnViolation });
+  }
   const files = await listSourceFiles(root);
   const sources = new Map();
   for (const file of files) {
