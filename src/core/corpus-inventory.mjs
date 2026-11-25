@@ -130,8 +130,8 @@ export function getLayerOf(relativePath) {
     throw new InvalidInputError('relativePath 必须为字符串', { relativePath });
   }
   const normalized = relativePath.replace(/\\/g, '/');
-  const match = /^src\/(entry|core|common)\/[^/]+$/.exec(normalized);
-  return match ? match[1] : null;
+  const match = /^src\/([^/]+)\/[^/]+$/.exec(normalized);
+  return match && SOURCE_LAYERS.includes(match[1]) ? match[1] : null;
 }
 
 /** 提取 ESM import 语句中的相对模块路径 */
