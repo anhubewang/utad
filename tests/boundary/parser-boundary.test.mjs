@@ -123,3 +123,31 @@ describe('document-parser 边界矩阵', () => {
     assert.throws(() => assertDocumentParsed({ fileName: 'a' }, 'test'), InvalidStateError);
   });
 });
+
+describe('validateInventoryOptions 边界矩阵', () => {
+  const cases = [
+    { options: undefined, expected: { limit: undefined, strict: false, topN: undefined } },
+    { options: {}, expected: { limit: undefined, strict: false, topN: undefined } },
+    { options: { limit: 0, strict: true, topN: 1 }, expected: { limit: 0, strict: true, topN: 1 } },
+    { options: { limit: LIMITS.maxInventoryLimit, topN: LIMITS.maxReportCount },
+      expected: { limit: LIMITS.maxInventoryLimit, strict: false, topN: LIMITS.maxReportCount } },
+    { options: null, error: InvalidInputError },
+    { options: [], error: InvalidInputError },
+    { options: 'x', error: InvalidInputError },
+    { options: { limit: -1 }, error: ValueOutOfRangeError },
+    { options: { limit: 1.5 }, error: ValueOutOfRangeError },
+    { options: { limit: LIMITS.maxInventoryLimit + 1 }, error: ValueOutOfRangeError },
+    { options: { strict: 'true' }, error: InvalidInputError },
+    { options: { topN: 0 }, error: ValueOutOfRangeError },
+    { options: { topN: LIMITS.maxReportCount + 1 }, error: ValueOutOfRangeError },
+  ];
+  for (const { options, expected, error } of cases) {
+    it(`options=${JSON.stringify(options) ?? 'undefined'}`, () => {
+      if (error) {
+        assert.throws(() => validateInventoryOptions(options), error);
+      } else {
+        assert.deepEqual(validateInventoryOptions(options), expected);
+      }
+    });
+  }
+});
