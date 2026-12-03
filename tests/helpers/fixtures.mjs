@@ -101,3 +101,22 @@ export function makeStructureResult(overrides = {}) {
     ...overrides,
   };
 }
+
+/** 在临时目录创建隔离项目根，内容由 files 映射指定 */
+export async function withTempProject(files = {}, fn) {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'utad-test-'));
+  try {
+    for (const [rel, content] of Object.entries(files)) {
+      const target = path.join(root, rel);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, content, 'utf8');
+    }
+    return await fn(root);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+export function fixtureRoot() {
+  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+}
