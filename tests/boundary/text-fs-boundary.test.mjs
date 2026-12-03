@@ -134,3 +134,78 @@ describe('text-utils 边界矩阵', () => {
     });
   }
 });
+
+describe('fs-utils 边界矩阵', () => {
+  it('resolveWithin 处理空路径、越界、超长与空字符', async () => {
+    await withTempProject({ [FIXTURE_CORPUS_NAME]: makeDocument() }, (root) => {
+      assert.equal(resolveWithin(root, ''), root);
+      assert.equal(resolveWithin(root, 'sub/../' + FIXTURE_CORPUS_NAME),
+        resolveWithin(root, FIXTURE_CORPUS_NAME));
+      assert.throws(() => resolveWithin(root, '../escape.md'), PathEscapeError);
+      assert.throws(() => resolveWithin('', FIXTURE_CORPUS_NAME), EmptyInputError);
+      assert.throws(() => resolveWithin(root, 'a'.repeat(LIMITS.maxPathLength + 1)), FieldTooLongError);
+      assert.throws(() => resolveWithin(root, 'a\0b'), InvalidInputError);
+      assert.throws(() => resolveWithin(root, 123), InvalidInputError);
+    });
+  });
+
+  it('readTextFile / writeTextFile 拒绝目录、空路径与缺失文件', async () => {
+    await withTempProject({ [FIXTURE_CORPUS_NAME]: makeDocument() }, async (root) => {
+      assert.equal(typeof await readTextFile(root, FIXTURE_CORPUS_NAME), 'string');
+      await assert.rejects(() => readTextFile(root, 'missing.md'), FileNotFoundError);
+      await assert.rejects(() => readTextFile(root, '.'), InvalidInputError);
+      await assert.rejects(() => readTextFile(root, ''), InvalidInputError);
+      await assert.rejects(() => writeTextFile(root, 'nested/report.md', 42), InvalidInputError);
+      await assert.rejects(() => writeTextFile(root, '../escape.md', 'x'), PathEscapeError);
+      const target = await writeTextFile(root, 'nested/report.md', 'ok');
+      assert.equal(await readTextFile(root, 'nested/report.md'), 'ok');
+      assert.ok(target.endsWith('nested/report.md'));
+    });
+  });
+
+  const fileNameCases = [
+    { name: FIXTURE_CORPUS_NAME, error: null },
+    { name: '', error: EmptyInputError },
+    { name: 'a'.repeat(LIMITS.maxFileNameLength + 1), error: FieldTooLongError },
+    { name: '../' + FIXTURE_CORPUS_NAME, error: InvalidInputError },
+    { name: 'sub/' + FIXTURE_CORPUS_NAME, error: InvalidInputError },
+    { name: 'README.md', error: InvalidInputError },
+    { name: 'AAAAA-00001.md', error: InvalidInputError },
+    { name: 'aaaaa-00001.md\0', error: InvalidInputError },
+  ];
+  for (const { name, error } of fileNameCases) {
+    it(`readDocument 文件名边界 ${JSON.stringify(name.slice(0, 30))}`, async () => {
+      await withTempProject({ [FIXTURE_CORPUS_NAME]: makeDocument() }, async (root) => {
+        if (error) {
+          await assert.rejects(() => readDocument(root, name), error);
+        } else {
+          assert.match(await readDocument(root, name), /2026/);
+        }
+      });
+    });
+  }
+
+  it('空集合与缺失目录抛出 EmptyInputError / MissingDependencyError', async () => {
+    await withTempProject({ 'README.md': 'no corpus' }, async (root) => {
+      await assert.rejects(() => listCorpusFiles(root), EmptyInputError);
+      await assert.rejects(() => listSourceFiles(root), MissingDependencyError);
+    });
+    await withTempProject({}, async (root) => {
+      await assert.rejects(() => listCorpusFiles(root), EmptyInputError);
+    });
+  });
+
+  it('列举语料与源码按名称排序并忽略非法文件', async () => {
+    await withTempProject({
+      'bbbbb-00002.md': makeDocument(),
+      'aaaaa-00001.md': makeDocument(),
+      'README.md': 'ignored',
+      'src/common/z.mjs': 'export const z = 1;',
+      'src/core/a.mjs': 'export const a = 1;',
+      'src/common/ignore.txt': 'ignored',
+    }, async (root) => {
+      assert.deepEqual(await listCorpusFiles(root), ['aaaaa-00001.md', 'bbbbb-00002.md']);
+      assert.deepEqual(await listSourceFiles(root), ['src/common/z.mjs', 'src/core/a.mjs']);
+    });
+  });
+});
