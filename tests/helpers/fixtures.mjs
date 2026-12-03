@@ -52,3 +52,35 @@ export function makeDocument(options = {}) {
   if (extra) lines.push(extra, '');
   return `${lines.join('\n')}\n`;
 }
+
+export function makeInventoryResult(overrides = {}) {
+  return {
+    root: '/fixture',
+    generatedAt: '2026-09-24 15:14',
+    corpusFileCount: 1,
+    analyzedFileCount: 1,
+    itemCount: 2,
+    sourceLineCount: 2,
+    invalidSourceCount: 0,
+    distinctTemplates: 1,
+    templateHashes: ['abcdef0123456789'],
+    updatedAtCounts: [{ name: '2026-09-24 15:14', count: 1 }],
+    topSourceHosts: [{ name: 'github.com', count: 2 }],
+    topRepos: [{ name: 'chdolanov/jzgl', count: 2 }],
+    sectionCounts: [{ name: '一、国内时政', count: 1 }],
+    documents: [{
+      fileName: FIXTURE_CORPUS_NAME,
+      title: '测试标题',
+      updatedAt: '2026-09-24 15:14',
+      topic: '主题',
+      itemCount: 2,
+      sourceLineCount: 2,
+      sourceHosts: ['github.com'],
+      repos: ['chdolanov/jzgl'],
+      templateHash: 'abcdef0123456789',
+      invalidSourceCount: 0,
+      diagnostics: [],
+    }],
+    ...overrides,
+  };
+}
