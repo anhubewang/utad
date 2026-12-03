@@ -84,3 +84,20 @@ export function makeInventoryResult(overrides = {}) {
     ...overrides,
   };
 }
+
+export function makeStructureResult(overrides = {}) {
+  return {
+    root: '/fixture',
+    moduleCount: 2,
+    layerOrder: ['entry', 'services', 'core', 'common'],
+    modules: [
+      { file: 'src/entry/cli.mjs', layer: 'entry', imports: ['../core/corpus-inventory.mjs'] },
+      { file: 'src/core/corpus-inventory.mjs', layer: 'core', imports: ['../common/constants.mjs'] },
+    ],
+    violations: [],
+    cycles: [],
+    duplicateDeclarations: [],
+    ok: true,
+    ...overrides,
+  };
+}
